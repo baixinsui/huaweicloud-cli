@@ -22,7 +22,7 @@ import (
 
 func TestMain(m *testing.M) {
 	DepositoryUrl = os.Getenv("Depository")
-	CliToolUrl = DepositoryUrl + "/cli/"
+	CliToolUrl = DepositoryUrl + "/releases/download/"
 	codelabsDomain = os.Getenv("codelabsDomain")
 	codelabsListCodeSamples = codelabsDomain + "/v1/code-samples?product_short=HCloud%20CLI,KooCLI"
 	_ = common.SetCliNameAndDefaultPath()
@@ -50,7 +50,7 @@ func TestGetFileMode(t *testing.T) {
 
 func TestUpdateCli(t *testing.T) {
 	if os.Getenv("Depository") == "" {
-		t.Skip("skip: requires Depository env (CLI release OBS path)")
+		t.Skip("skip: requires Depository env (GitHub repo URL for CLI releases)")
 	}
 	for _, fileType := range []string{"zip", "tar.gz"} {
 		err := createOldCLIForTest(fileType)
@@ -79,7 +79,11 @@ func TestUpdateCli(t *testing.T) {
 }
 
 func getZipOrTarGzForUpdateForTest(fileType string) (string, error) {
-	fileName, originFileType, contentType := getUpdateFileName()
+	version, err := GetLatestVersion()
+	if err != nil {
+		return util.NullString, err
+	}
+	fileName, originFileType, contentType := getUpdateFileName(version)
 	if util.IsWindows() {
 		if fileType == "tar.gz" {
 			fileName = strings.ReplaceAll(fileName, "windows", "linux")
@@ -91,7 +95,7 @@ func getZipOrTarGzForUpdateForTest(fileType string) (string, error) {
 		fileName = strings.ReplaceAll(fileName, originFileType, fileType)
 		contentType = "application/zip"
 	}
-	downloadUrl := CliToolUrl + model.LatestVersion + fileName
+	downloadUrl := CliToolUrl + "v" + version + "/" + fileName
 	body, err := SendRequestToRemoteRepo(downloadUrl, contentType)
 	if err != nil {
 		return util.NullString, err
@@ -110,7 +114,7 @@ func createOldCLIForTest(fileType string) error {
 
 func TestDecompressCli(t *testing.T) {
 	if os.Getenv("Depository") == "" {
-		t.Skip("skip: requires Depository env (CLI release OBS path)")
+		t.Skip("skip: requires Depository env (GitHub repo URL for CLI releases)")
 	}
 	for _, fileType := range []string{"zip", "tar.gz", "test"} {
 		err := createOldCLIForTest(fileType)
@@ -163,13 +167,13 @@ func TestCheckUpdateCmdParam(t *testing.T) {
 
 func TestGetUpdateFileNameForStation(t *testing.T) {
 	util.Environment = "prod"
-	packageName, fileType, contentType := getUpdateFileName()
+	packageName, fileType, contentType := getUpdateFileName("0.0.1")
 	if !util.IsWindows() {
-		assert.Equal(t, "huaweicloud-cli-linux-amd64.tar.gz", packageName)
+		assert.Equal(t, "huaweicloud-cli-0.0.1-linux-amd64.tar.gz", packageName)
 		assert.Equal(t, "tar.gz", fileType)
 		assert.Equal(t, "application/gzip", contentType)
 	} else {
-		assert.Equal(t, "huaweicloud-cli-windows-amd64.zip", packageName)
+		assert.Equal(t, "huaweicloud-cli-0.0.1-windows-amd64.zip", packageName)
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	}
@@ -178,25 +182,25 @@ func TestGetUpdateFileNameForStation(t *testing.T) {
 
 func TestGetUpdateFileNameForEnvironment(t *testing.T) {
 	util.Environment = "gamma"
-	packageName, fileType, contentType := getUpdateFileName()
+	packageName, fileType, contentType := getUpdateFileName("0.0.1")
 	if !util.IsWindows() {
-		assert.Equal(t, "huaweicloud-cli-linux-amd64-gamma.tar.gz", packageName)
+		assert.Equal(t, "huaweicloud-cli-0.0.1-linux-amd64-gamma.tar.gz", packageName)
 		assert.Equal(t, "tar.gz", fileType)
 		assert.Equal(t, "application/gzip", contentType)
 	} else {
-		assert.Equal(t, "huaweicloud-cli-windows-amd64-gamma.zip", packageName)
+		assert.Equal(t, "huaweicloud-cli-0.0.1-windows-amd64-gamma.zip", packageName)
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	}
 
 	util.Environment = "beta"
-	packageName, fileType, contentType = getUpdateFileName()
+	packageName, fileType, contentType = getUpdateFileName("0.0.1")
 	if !util.IsWindows() {
-		assert.Equal(t, "huaweicloud-cli-linux-amd64-beta.tar.gz", packageName)
+		assert.Equal(t, "huaweicloud-cli-0.0.1-linux-amd64-beta.tar.gz", packageName)
 		assert.Equal(t, "tar.gz", fileType)
 		assert.Equal(t, "application/gzip", contentType)
 	} else {
-		assert.Equal(t, "huaweicloud-cli-windows-amd64-beta.zip", packageName)
+		assert.Equal(t, "huaweicloud-cli-0.0.1-windows-amd64-beta.zip", packageName)
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	}
@@ -204,7 +208,7 @@ func TestGetUpdateFileNameForEnvironment(t *testing.T) {
 
 func TestUpgrade(t *testing.T) {
 	if os.Getenv("Depository") == "" {
-		t.Skip("skip: requires Depository env (CLI release OBS path)")
+		t.Skip("skip: requires Depository env (GitHub repo URL for CLI releases)")
 	}
 	fileType := "zip"
 	if !util.IsWindows() {
@@ -279,18 +283,18 @@ func TestMoveFileToUserPath(t *testing.T) {
 }
 
 func TestGetLatestVersion_InvalidUrl(t *testing.T) {
-	originalUrl := CliToolUrl
-	CliToolUrl = "http://invalid.test.example.com.nonexistent/"
-	defer func() { CliToolUrl = originalUrl }()
+	originalUrl := DepositoryUrl
+	DepositoryUrl = "https://invalid.test.example.com.nonexistent/repo"
+	defer func() { DepositoryUrl = originalUrl }()
 	version, err := GetLatestVersion()
 	assert.NotNil(t, err)
 	assert.Equal(t, util.NullString, version)
 }
 
 func TestIsLatestVersion_InvalidUrl(t *testing.T) {
-	originalUrl := CliToolUrl
-	CliToolUrl = "http://invalid.test.example.com.nonexistent/"
-	defer func() { CliToolUrl = originalUrl }()
+	originalUrl := DepositoryUrl
+	DepositoryUrl = "https://invalid.test.example.com.nonexistent/repo"
+	defer func() { DepositoryUrl = originalUrl }()
 	isLatest, err := isLatestVersion()
 	assert.NotNil(t, err)
 	assert.False(t, isLatest)
@@ -476,9 +480,9 @@ func TestUnTarGzPkg_WithRealTarGz(t *testing.T) {
 }
 
 func TestCliUpgradeError(t *testing.T) {
-	originalUrl := CliToolUrl
-	CliToolUrl = "http://invalid.test.example.com.nonexistent/"
-	defer func() { CliToolUrl = originalUrl }()
+	originalUrl := DepositoryUrl
+	DepositoryUrl = "https://invalid.test.example.com.nonexistent/repo"
+	defer func() { DepositoryUrl = originalUrl }()
 
 	err := upgrade()
 	assert.NotNil(t, err)

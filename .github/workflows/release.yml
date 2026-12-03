@@ -5,7 +5,6 @@ env:
   GO_VERSION: "1.26"
   CLI_NAME: "hcloud"
   PACKAGE_NAME: "huaweicloud-cli"
-  DEPOSITORY: "https://cn-north-4-hdn-koocli.obs.cn-north-4.myhuaweicloud.com"
   ENVIRONMENT: "prod"
   CODELABS_DOMAIN: "https://codelabs.cn-north-4.myhuaweicloud.com"
   CODELABS_TEMPLATE_DETAIL_URL: "https://codelabs.developer.huaweicloud.com/api/v1/tenant/code-samples/"
@@ -83,9 +82,11 @@ jobs:
           GOARCH: ${{ matrix.platform.arch }}
         run: |
           VERSION="${{ github.ref_name }}"
+          # 版本号去掉tag的v前缀，只保留数字
+          VERSION_NUM="${VERSION#v}"
           LDFLAGS="-s -bindnow -w \
-            -X hwcloudcli/util.CliVersion=${VERSION} \
-            -X hwcloudcli/system.DepositoryUrl=${{ env.DEPOSITORY }} \
+            -X hwcloudcli/util.CliVersion=${VERSION_NUM} \
+            -X hwcloudcli/system.DepositoryUrl=https://github.com/${{ github.repository }} \
             -X hwcloudcli/util.Environment=${{ env.ENVIRONMENT }} \
             -X hwcloudcli/system.codelabsDomain=${{ env.CODELABS_DOMAIN }} \
             -X hwcloudcli/system.codelabsTemplateDetailUrl=${{ env.CODELABS_TEMPLATE_DETAIL_URL }} \
@@ -105,7 +106,7 @@ jobs:
             beta|gamma) cli_env_suffix="-${{ env.ENVIRONMENT }}" ;;
           esac
 
-          ASSET_NAME="${{ env.PACKAGE_NAME }}-${VERSION}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
+          ASSET_NAME="${{ env.PACKAGE_NAME }}-${VERSION_NUM}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
           if [ "${{ matrix.platform.os }}" = "windows" ]; then
             zip "${ASSET_NAME}.zip" "${OUTPUT}" README.md OpenSourceSoftwareNotice.md
             sha256sum "${ASSET_NAME}.zip" > "${ASSET_NAME}.zip.sha256"
