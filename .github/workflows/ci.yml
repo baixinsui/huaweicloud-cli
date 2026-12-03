@@ -19,7 +19,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      # fork 的内部包以自身路径导入，需克隆后重写模块路径再做目录 replace（不改仓库文件）
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
       - name: Replace missing go-prompt version with fork
         run: |
           git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
@@ -44,7 +44,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      # fork 的内部包以自身路径导入，需克隆后重写模块路径再做目录 replace（不改仓库文件）
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
       - name: Replace missing go-prompt version with fork
         run: |
           git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
@@ -73,7 +73,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      # fork 的内部包以自身路径导入，需克隆后重写模块路径再做目录 replace（不改仓库文件）
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
       - name: Replace missing go-prompt version with fork
         run: |
           git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
@@ -142,7 +142,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
-      # fork 的内部包以自身路径导入，需克隆后重写模块路径再做目录 replace（不改仓库文件）
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
       - name: Replace missing go-prompt version with fork
         run: |
           git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
