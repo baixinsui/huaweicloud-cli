@@ -52,13 +52,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
+
+      # c-bata/go-prompt v0.2.6-h1 上游不存在；fork 的内部包以自身路径导入，
+      # 直接 replace 会报 "used for two different module paths"，
+      # 故克隆 fork、重写模块路径后做目录 replace（仅 CI runner 工作区，不改仓库文件）
+      - name: Replace missing go-prompt version with fork
+        run: |
+          git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
+          grep -rl "github.com/baixinsui/go-prompt" "$RUNNER_TEMP/go-prompt" --include="*.go" --include="go.mod" \
+            | xargs sed -i "s|github.com/baixinsui/go-prompt|github.com/c-bata/go-prompt|g"
+          go mod edit -replace github.com/c-bata/go-prompt="$RUNNER_TEMP/go-prompt"
 
       # Windows 图标资源
       - name: Set up Windows icon resources
@@ -120,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # 下载所有平台产物
       - name: Download build artifacts
