@@ -22,31 +22,19 @@
 
 ```bash
 # 管理员用户执行
-curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install.sh | bash -s -- -y
+curl -fsSL https://raw.githubusercontent.com/baixinsui/huaweicloud-cli/main/install.sh | bash -s -- -y
 ```
 
-> 安装脚本自动检测系统架构（x86_64 / aarch64），默认安装到 `/usr/local/bin/`。
+> 安装脚本自动检测系统架构（x86_64 / aarch64），从 GitHub Releases 下载最新版本并校验 SHA256，默认安装到 `/usr/local/bin/`。
+> 可通过 `GITHUB_REPO`、`PACKAGE_NAME` 环境变量覆盖默认仓库与包名；管道执行时 stdin 被脚本占用，必须带 `-y`。
 
 **Windows：**
 
-```powershell
-# PowerShell 管理员模式下执行
-irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install.ps1 | iex
-```
+从 [Releases](https://github.com/baixinsui/huaweicloud-cli/releases/latest) 下载 `huaweicloud-cli-<版本>-windows-amd64.zip`，解压后将 `hcloud.exe` 所在目录加入 `PATH`。
 
-上述安装脚本如果执行成功会打印以下内容表示 华为云CLI 安装完成：
+安装脚本执行成功后会输出 `hcloud installed.`，并将二进制移动到 `/usr/local/bin/hcloud`。
 
-```bash
-==> Installing HWCloudCLI 1.2.0 (linux/amd64)
-==> Downloading https://github.com/.../hcloud-linux-amd64-1.2.0.tar.gz
-==> Downloading https://github.com/.../SHA256SUMS
-==> Verifying checksum
-==> Extracting hcloud-linux-amd64-1.2.0.tar.gz
-==> Installing hcloud to /usr/local/bin/hcloud
-==> Successfully installed HWCloudCLI 1.2.0 to /usr/local/bin/hcloud
-```
-
-**手动下载：** [官方下载页面](https://support.huaweicloud.com/qs-hcli/hcli_02_003.html)（提供各平台安装包）
+**手动下载：** [GitHub Releases](https://github.com/baixinsui/huaweicloud-cli/releases/latest)（各平台安装包命名为 `huaweicloud-cli-<版本>-<系统>-<架构>.tar.gz` 或 `.zip`）
 
 **验证安装：**
 
@@ -61,8 +49,10 @@ hcloud version
 
 ```bash
 hcloud update
-The current version x.xx.xx is the latest.
+当前版本 x.xx.xx 已是最新版本
 ```
+
+`hcloud update` 会从 GitHub Releases 获取最新版本并校验 SHA256 后替换当前二进制，需能访问 `github.com`。
 
 ---
 
@@ -181,7 +171,7 @@ hcloud ECS ShowServer --server_id=<id> --cli-waiter='{"expr":"server.status","to
 ## 支持
 
 - **问题反馈**：提交 [Issue](https://github.com/huaweicloud/huaweicloud-cli/issues)
-- **版本发布**：查看 [Releases](https://github.com/huaweicloud/huaweicloud-cli/releases)
+- **版本发布**：查看 [Releases](https://github.com/baixinsui/huaweicloud-cli/releases)
 
 ---
 

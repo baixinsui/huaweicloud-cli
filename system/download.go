@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,7 +28,7 @@ func GetDownloadParam() (systemType, fileType, contentType string) {
 	}
 	systemType = "linux"
 	if util.IsMacOS() {
-		systemType = "mac"
+		systemType = "darwin"
 	}
 	fileType = "tar.gz"
 	contentType = "application/gzip"
@@ -147,18 +148,27 @@ func removeTempPath(tempPath string) {
 	}
 }
 
-// SetDependencyRequestUrl 赋值OBS相关请求地址
+// SetDependencyRequestUrl 赋值GitHub Releases相关请求地址
 func SetDependencyRequestUrl() error {
-	// beta环境的OBS地址特殊，暂不校验
+	// beta环境的仓库地址特殊，暂不校验
 	if !util.IsBetaEnvironment() && !isAllowReqUrl(DepositoryUrl) {
 		return util.CliTagError(util.GetMessageWithOneParam(util.MSG_INVALID_REQUEST_HOST_ERROR, DepositoryUrl))
 	}
-	CliToolUrl = DepositoryUrl + "/cli/"
+	CliToolUrl = DepositoryUrl + "/releases/download/"
 	return nil
 }
 
 func isAllowReqUrl(reqUrl string) bool {
 	// 校验请求协议与地址
-	return strings.HasPrefix(reqUrl, model.HttpsScheme) &&
-		(strings.HasSuffix(reqUrl, "huaweicloud.com") || strings.HasSuffix(reqUrl, "huawei.com"))
+	if !strings.HasPrefix(reqUrl, model.HttpsScheme) {
+		return false
+	}
+	parsed, err := neturl.Parse(reqUrl)
+	if err != nil {
+		return false
+	}
+	host := parsed.Hostname()
+	return host == "github.com" ||
+		host == "huaweicloud.com" || strings.HasSuffix(host, ".huaweicloud.com") ||
+		host == "huawei.com" || strings.HasSuffix(host, ".huawei.com")
 }

@@ -5,7 +5,6 @@ env:
   GO_VERSION: "1.26"
   CLI_NAME: "hcloud"
   PACKAGE_NAME: "huaweicloud-cli"
-  DEPOSITORY: "https://cn-north-4-hdn-koocli.obs.cn-north-4.myhuaweicloud.com"
   ENVIRONMENT: "prod"
   CODELABS_DOMAIN: "https://codelabs.cn-north-4.myhuaweicloud.com"
   CODELABS_TEMPLATE_DETAIL_URL: "https://codelabs.developer.huaweicloud.com/api/v1/tenant/code-samples/"
@@ -15,9 +14,7 @@ env:
   ECS_AGENCY_AKSK_URL: "http://169.254.169.254/openstack/latest/securitykey"
   IDENTITY_CENTER_URL: "oidc.%s.myhuaweicloud.com"
   IDENTITY_CENTER_PORTAL_URL: ""
-  CLI_SHORT_NAME: "huaweicloud-cli"
-  CLI_TOOL_NAME: "hcloud"
-  INSTALL_FILE_NAME: "hcloud_install.sh"
+
 
 on:
   push:
@@ -52,13 +49,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
+
+      # c-bata/go-prompt v0.2.6-h1 上游不存在；fork 的内部包以自身路径导入，
+      # 直接 replace 会报 "used for two different module paths"，
+      # 故克隆 fork、重写模块路径后做目录 replace（仅 CI runner 工作区，不改仓库文件）
+      - name: Replace missing go-prompt version with fork
+        run: |
+          git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
+          grep -rl "github.com/baixinsui/go-prompt" "$RUNNER_TEMP/go-prompt" --include="*.go" --include="go.mod" \
+            | xargs sed -i "s|github.com/baixinsui/go-prompt|github.com/c-bata/go-prompt|g"
+          go mod edit -replace github.com/c-bata/go-prompt="$RUNNER_TEMP/go-prompt"
 
       # Windows 图标资源
       - name: Set up Windows icon resources
@@ -74,10 +81,12 @@ jobs:
           GOOS: ${{ matrix.platform.os }}
           GOARCH: ${{ matrix.platform.arch }}
         run: |
+          # 去掉tag的v前缀：tag中的version、产物名、hcloud version打印的版本号保持一致
           VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
           LDFLAGS="-s -bindnow -w \
             -X hwcloudcli/util.CliVersion=${VERSION} \
-            -X hwcloudcli/system.DepositoryUrl=${{ env.DEPOSITORY }} \
+            -X hwcloudcli/system.DepositoryUrl=https://github.com/${{ github.repository }} \
             -X hwcloudcli/util.Environment=${{ env.ENVIRONMENT }} \
             -X hwcloudcli/system.codelabsDomain=${{ env.CODELABS_DOMAIN }} \
             -X hwcloudcli/system.codelabsTemplateDetailUrl=${{ env.CODELABS_TEMPLATE_DETAIL_URL }} \
@@ -97,7 +106,7 @@ jobs:
             beta|gamma) cli_env_suffix="-${{ env.ENVIRONMENT }}" ;;
           esac
 
-          ASSET_NAME="${{ env.PACKAGE_NAME }}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
+          ASSET_NAME="${{ env.PACKAGE_NAME }}-${VERSION}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
           if [ "${{ matrix.platform.os }}" = "windows" ]; then
             zip "${ASSET_NAME}.zip" "${OUTPUT}" README.md OpenSourceSoftwareNotice.md
             sha256sum "${ASSET_NAME}.zip" > "${ASSET_NAME}.zip.sha256"
@@ -106,71 +115,10 @@ jobs:
             sha256sum "${ASSET_NAME}.tar.gz" > "${ASSET_NAME}.tar.gz.sha256"
           fi
 
-      # 上传构建产物为 artifact
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-assets-${{ matrix.platform.os }}-${{ matrix.platform.arch }}
-          path: |
-            *-${{ matrix.platform.os }}-${{ matrix.platform.arch }}*
-
-  # 聚合打包并上传到 GitHub Release
-  aggregate:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: checkout
-        uses: actions/checkout@v4
-
-      # 下载所有平台产物
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: release-assets-*
-          merge-multiple: true
-
-      # 生成 version.txt、安装脚本、聚合包
-      - name: Generate version.txt, install script and aggregate package
-        id: install
-        shell: bash
-        run: |
-          PACKAGE_NAME="${{ env.PACKAGE_NAME }}"
-          INSTALL_FILE="${{ env.INSTALL_FILE_NAME }}"
-
-          # 生成 version.txt
-          echo "${{ github.ref_name }}" > version.txt
-
-          # 基于 install.sh 模板生成安装脚本
-          sed "s|{GITHUB_REPO}|${{ github.repository }}|g" install.sh > "${INSTALL_FILE}"
-          sed -i "s|{PACKAGE_NAME}|${PACKAGE_NAME}|g" "${INSTALL_FILE}"
-          sed -i "s|{SHORT_CLI_NAME}|${{ env.CLI_SHORT_NAME }}|g" "${INSTALL_FILE}"
-          sed -i "s|{CLI_TOOL_NAME}|${{ env.CLI_TOOL_NAME }}|g" "${INSTALL_FILE}"
-
-          # beta/gamma 环境处理
-          ENVIRONMENT="${{ env.ENVIRONMENT }}"
-          if [ "${ENVIRONMENT}" = "beta" ] || [ "${ENVIRONMENT}" = "gamma" ]; then
-            sed -i "s|-amd64\.|&-${ENVIRONMENT}.|g; s|-arm64\.|&-${ENVIRONMENT}.|g; s|-darwin\.|&-${ENVIRONMENT}.|g" "${INSTALL_FILE}"
-            sed -i "s|curl -L|curl --insecure -L|g" "${INSTALL_FILE}"
-          fi
-
-          # 聚合打包: 所有产物 + version.txt + 安装脚本
-          AGGREGATE_TAR="${PACKAGE_NAME}-${{ github.ref_name }}.tar.gz"
-          find "${PACKAGE_NAME}"-* version.txt "${INSTALL_FILE}" -type f > tmp.list 2>/dev/null || true
-          if [ -s tmp.list ]; then
-            tar -T tmp.list -czf "${AGGREGATE_TAR}"
-          fi
-          rm -rf tmp.list version.txt "${INSTALL_FILE}"
-          echo "aggregate_tar=${AGGREGATE_TAR}" >> $GITHUB_OUTPUT
-
-      # 上传构建产物和聚合包到 GitHub Release
+      # 上传本平台构建产物到 GitHub Release
       - name: Upload Release Asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           files: |
-            *-linux-amd64*
-            *-linux-arm64*
-            *-darwin-amd64*
-            *-darwin-arm64*
-            *-windows-amd64*
-            ${{ steps.install.outputs.aggregate_tar }}
+            ${{ env.PACKAGE_NAME }}-*-${{ matrix.platform.os }}-${{ matrix.platform.arch }}*

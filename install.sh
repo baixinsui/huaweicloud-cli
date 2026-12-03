@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 
-# Install script template for Linux and macOS
+# Install script for Linux and macOS
 # Downloads the latest release from GitHub Releases, verifies SHA256 integrity,
 # extracts the package, and links the binary to /usr/local/bin/ for global access.
 #
 # Usage:
 #   ./install.sh          # Interactive mode (prompts for confirmation)
 #   ./install.sh -y       # Non-interactive mode (skip all prompts)
+#   curl -fsSL https://raw.githubusercontent.com/baixinsui/huaweicloud-cli/main/install.sh | bash -s -- -y
+#                         # Piped execution must use -y because stdin is occupied by the script
 #
-# Placeholder replacements (performed by CI via sed):
-#   {GITHUB_REPO}    - GitHub repository (e.g., owner/repo)
-#   {PACKAGE_NAME}   - Release package name prefix
-#   {CLI_TOOL_NAME}  - CLI binary name
-#   {SHORT_CLI_NAME} - Short product name for prompts
+# Targets can be overridden via env vars: GITHUB_REPO / PACKAGE_NAME / CLI_TOOL_NAME / SHORT_CLI_NAME
 
 set -e
+
+github_repo="${GITHUB_REPO:-baixinsui/huaweicloud-cli}"
+package_name="${PACKAGE_NAME:-huaweicloud-cli}"
+cli_tool_name="${CLI_TOOL_NAME:-hcloud}"
+short_cli_name="${SHORT_CLI_NAME:-hcloud}"
 
 # Interactive mode flag: set to 0 to skip all prompts (non-interactive mode)
 global_flag=1
@@ -24,6 +27,7 @@ download_url=''
 sha256_url=''
 cli_path=''
 archive_file=''
+release_tag=''
 version=''
 
 # Parse CLI arguments: -y flag enables non-interactive mode
@@ -75,34 +79,36 @@ function assert_download_path() {
     fi
 }
 
-# Fetch the latest release version from GitHub releases page
+# Resolve the latest release tag via the /releases/latest redirect (no API rate limit),
+# then derive the version (asset names drop the leading "v" of the tag)
 function get_latest_version() {
-    version=$(curl -sL -o /dev/null -w '%{url_effective}' "https://github.com/{GITHUB_REPO}/releases/latest" | awk -F '/' '{print $NF}')
-    if [ -z "${version}" ]; then
+    release_tag=$(curl -sL -o /dev/null -w '%{url_effective}' "https://github.com/${github_repo}/releases/latest" | awk -F '/' '{print $NF}')
+    if [ -z "${release_tag}" ]; then
         echo -e "\033[31mInstallation failed. Cause: Failed to get latest version. \033[0m"
         exit 1
     fi
+    version="${release_tag#v}"
 }
 
-# Detect OS and architecture, set archive filename and download URLs
+# Detect OS and architecture, set versioned archive filename and download URLs
 function check_system() {
     if [ "$(uname)" == "Darwin" ]; then
         if [ $(echo $HOSTTYPE) == 'x86_64' ]; then
-            archive_file="{PACKAGE_NAME}-darwin-amd64.tar.gz"
+            archive_file="${package_name}-${version}-darwin-amd64.tar.gz"
         else
-            archive_file="{PACKAGE_NAME}-darwin-arm64.tar.gz"
+            archive_file="${package_name}-${version}-darwin-arm64.tar.gz"
         fi
     elif [ "$(uname)" == "Linux" ]; then
         if [ $(echo $HOSTTYPE) == 'aarch64' ]; then
-            archive_file="{PACKAGE_NAME}-linux-arm64.tar.gz"
+            archive_file="${package_name}-${version}-linux-arm64.tar.gz"
         elif [ $(echo $HOSTTYPE) == 'x86_64' ]; then
-            archive_file="{PACKAGE_NAME}-linux-amd64.tar.gz"
+            archive_file="${package_name}-${version}-linux-amd64.tar.gz"
         fi
     elif [ "$(expr substr $(uname -s) 1 10)" == "MINGW64_NT" ]; then
         echo -e "\033[31mInstallation failed. Cause: The script is not supported in the current environment. \033[0m"
         exit 1
     else
-        echo -e "\033[31mInstallation failed. Cause: {SHORT_CLI_NAME} is not supported in this environment. \033[0m"
+        echo -e "\033[31mInstallation failed. Cause: ${short_cli_name} is not supported in this environment. \033[0m"
         exit 1
     fi
 
@@ -111,7 +117,7 @@ function check_system() {
         exit 1
     fi
 
-    download_url="https://github.com/{GITHUB_REPO}/releases/download/${version}/${archive_file}"
+    download_url="https://github.com/${github_repo}/releases/download/${release_tag}/${archive_file}"
     sha256_url="${download_url}.sha256"
 }
 
@@ -133,8 +139,8 @@ function check_integrity() {
 setup() {
     get_latest_version
     check_system
-    cli_path="/usr/local/{CLI_TOOL_NAME}/"
-    assert_download_path "Download {SHORT_CLI_NAME} to the default '/usr/local/{CLI_TOOL_NAME}/' directory? To change directory, enter 'n'." ${global_flag}
+    cli_path="/usr/local/${cli_tool_name}/"
+    assert_download_path "Download ${short_cli_name} to the default '/usr/local/${cli_tool_name}/' directory? To change directory, enter 'n'." ${global_flag}
 
     # Create target directory if it does not exist
     if [ ! -d ${cli_path} ]; then
@@ -152,20 +158,20 @@ setup() {
     rm -rf "${cli_path}${archive_file}"
 
     # Move binary to /usr/local/bin/ for global access
-    cli_link_path="/usr/local/bin/{CLI_TOOL_NAME}"
+    cli_link_path="/usr/local/bin/${cli_tool_name}"
     if [ -e ${cli_link_path} ] || [ -L ${cli_link_path} ]; then
-        assert_flag "Delete existing '/usr/local/bin/{CLI_TOOL_NAME}' and move {SHORT_CLI_NAME} to directory '/usr/local/bin/'?" ${global_flag} "{SHORT_CLI_NAME} installed. Run \`${cli_path}{CLI_TOOL_NAME}\` command in any directory."
+        assert_flag "Delete existing '/usr/local/bin/${cli_tool_name}' and move ${short_cli_name} to directory '/usr/local/bin/'?" ${global_flag} "${short_cli_name} installed. Run \`${cli_path}${cli_tool_name}\` command in any directory."
         rm -rf ${cli_link_path}
     else
-        assert_flag "Move {SHORT_CLI_NAME} to directory '/usr/local/bin/'?" ${global_flag} "{SHORT_CLI_NAME} installed. Run \`${cli_path}{CLI_TOOL_NAME}\` command in any directory."
+        assert_flag "Move ${short_cli_name} to directory '/usr/local/bin/'?" ${global_flag} "${short_cli_name} installed. Run \`${cli_path}${cli_tool_name}\` command in any directory."
         if [ ! -d /usr/local/bin/ ]; then
             mkdir -p /usr/local/bin/
         fi
     fi
 
-    mv ${cli_path}{CLI_TOOL_NAME} /usr/local/bin/ || { echo -e "\033[31mFailed to move binary to /usr/local/bin/.\033[0m"; exit 1; }
+    mv ${cli_path}${cli_tool_name} /usr/local/bin/ || { echo -e "\033[31mFailed to move binary to /usr/local/bin/.\033[0m"; exit 1; }
 
-    echo -e "\033[32m{SHORT_CLI_NAME} installed. \033[0m"
+    echo -e "\033[32m${short_cli_name} installed. \033[0m"
     exit
 }
 

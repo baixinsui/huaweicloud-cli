@@ -11,13 +11,21 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
+
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
+      - name: Replace missing go-prompt version with fork
+        run: |
+          git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
+          grep -rl "github.com/baixinsui/go-prompt" "$RUNNER_TEMP/go-prompt" --include="*.go" --include="go.mod" \
+            | xargs sed -i "s|github.com/baixinsui/go-prompt|github.com/c-bata/go-prompt|g"
+          go mod edit -replace github.com/c-bata/go-prompt="$RUNNER_TEMP/go-prompt"
 
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v6
@@ -28,13 +36,21 @@ jobs:
   security-source:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
+
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
+      - name: Replace missing go-prompt version with fork
+        run: |
+          git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
+          grep -rl "github.com/baixinsui/go-prompt" "$RUNNER_TEMP/go-prompt" --include="*.go" --include="go.mod" \
+            | xargs sed -i "s|github.com/baixinsui/go-prompt|github.com/c-bata/go-prompt|g"
+          go mod edit -replace github.com/c-bata/go-prompt="$RUNNER_TEMP/go-prompt"
 
       - name: Run gosec
         uses: securego/gosec@master
@@ -49,13 +65,21 @@ jobs:
   security-binary:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
+
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
+      - name: Replace missing go-prompt version with fork
+        run: |
+          git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
+          grep -rl "github.com/baixinsui/go-prompt" "$RUNNER_TEMP/go-prompt" --include="*.go" --include="go.mod" \
+            | xargs sed -i "s|github.com/baixinsui/go-prompt|github.com/c-bata/go-prompt|g"
+          go mod edit -replace github.com/c-bata/go-prompt="$RUNNER_TEMP/go-prompt"
 
       - name: Build Linux binary for scanning
         env:
@@ -110,13 +134,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
+
+      # go.mod 引用的 c-bata/go-prompt v0.2.6-h1 上游不存在，CI 内克隆 fork 重写模块路径后目录 replace
+      - name: Replace missing go-prompt version with fork
+        run: |
+          git clone --depth 1 --branch v0.2.6-h1 https://github.com/baixinsui/go-prompt.git "$RUNNER_TEMP/go-prompt"
+          grep -rl "github.com/baixinsui/go-prompt" "$RUNNER_TEMP/go-prompt" --include="*.go" --include="go.mod" \
+            | xargs sed -i "s|github.com/baixinsui/go-prompt|github.com/c-bata/go-prompt|g"
+          go mod edit -replace github.com/c-bata/go-prompt="$RUNNER_TEMP/go-prompt"
 
       - name: Run tests
         run: go test -v -race -coverprofile=coverage.out ./...
