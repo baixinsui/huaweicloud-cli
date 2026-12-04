@@ -158,6 +158,7 @@ jobs:
           find "${PACKAGE_NAME}"-* version.txt "${INSTALL_FILE}" -type f > tmp.list 2>/dev/null || true
           if [ -s tmp.list ]; then
             tar -T tmp.list -czf "${AGGREGATE_TAR}"
+            sha256sum "${AGGREGATE_TAR}" > "${AGGREGATE_TAR}.sha256"
           fi
           rm -rf tmp.list version.txt "${INSTALL_FILE}"
           echo "aggregate_tar=${AGGREGATE_TAR}" >> $GITHUB_OUTPUT
@@ -174,3 +175,4 @@ jobs:
             *-darwin-arm64*
             *-windows-amd64*
             ${{ steps.install.outputs.aggregate_tar }}
+            ${{ steps.install.outputs.aggregate_tar }}.sha256
