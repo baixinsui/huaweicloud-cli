@@ -4,15 +4,18 @@ package cli
 
 import (
 	"fmt"
-	"github.com/c-bata/go-prompt"
-	"hwcloudcli/config"
-	"hwcloudcli/model"
-	"hwcloudcli/util"
 	"io"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/c-bata/go-prompt"
+	"golang.org/x/term"
+
+	"hwcloudcli/config"
+	"hwcloudcli/model"
+	"hwcloudcli/util"
 )
 
 var (
@@ -23,6 +26,28 @@ var (
 	previousText           = util.NullString
 	promptProjectIDs       map[string]string
 )
+
+var (
+	termGetState = term.GetState
+	termRestore  = term.Restore
+)
+
+// runWithTerminalRestored 在运行交互输入前后恢复终端的行规则
+// go-prompt 的 SetRaw 方法会直接改写它保存的 Termios 指针，Ctrl+D 退出时 Restore 写回的仍是原始模式，终端不再回显。
+// 因此在进入前需要提取当前的终端状态以便后续恢复（退出时由CLI回写）。
+func runWithTerminalRestored(run func()) {
+	fd := int(os.Stdin.Fd())
+	state, err := termGetState(fd)
+
+	if err == nil {
+		defer func() {
+			if restoreErr := termRestore(fd, state); restoreErr != nil {
+				util.CLIDebug("restore terminal state failed: " + restoreErr.Error())
+			}
+		}()
+	}
+	run()
+}
 
 // 进入交互式模式
 func execPrompt(write io.Writer) {
@@ -42,7 +67,7 @@ func execPrompt(write io.Writer) {
 			util.Errorln(util.CliTagError(util.GetMessage(util.MSG_INTERACTIVE_UNKNOWN_ERROR)))
 		}
 	}()
-	p.Run()
+	runWithTerminalRestored(p.Run)
 }
 
 func Executor(s string) {
@@ -100,17 +125,6 @@ func resetTimeoutMap() {
 }
 
 func PromptComplete(d prompt.Document) []prompt.Suggest {
-	if prompt.IsNeedPrint {
-		util.Infoln(util.GetMessage(util.MSG_INTERACTIVE_QUIT_TIPS))
-		prompt.IsNeedPrint = false
-	}
-	if prompt.IsControlC {
-		prompt.IsControlC = false
-		previousTextLen = 0
-		previousBeforeCursor = util.NullString
-		previousText = util.NullString
-	}
-
 	var result []prompt.Suggest
 	text := util.CliShortName + util.OneSpaceStr + d.Text
 	currentTextLen = len(d.Text)

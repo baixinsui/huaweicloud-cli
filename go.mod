@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/AlecAivazis/survey/v2 v2.3.7
-	github.com/c-bata/go-prompt v0.2.6-h1
+	github.com/c-bata/go-prompt v0.2.6
 	github.com/clbanning/mxj/v2 v2.7.0
 	github.com/fatih/color v1.19.0
 	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.210
