@@ -14,21 +14,17 @@ import (
 )
 
 func TestPromptComplete(t *testing.T) {
+	previousTextLen = 0
+	previousText = util.NullString
+	previousBeforeCursor = util.NullString
+
 	document := prompt.Document{Text: util.NullString}
-	isNeedPrint := prompt.IsNeedPrint
-	prompt.IsNeedPrint = true
 	complete := PromptComplete(document)
 	assert.True(t, len(complete) >= 6)
-	assert.False(t, prompt.IsNeedPrint)
-	prompt.IsNeedPrint = isNeedPrint
 
 	document.Text = "con"
-	isControlC := prompt.IsControlC
-	prompt.IsControlC = true
 	complete = PromptComplete(document)
 	assert.True(t, len(complete) >= 6)
-	assert.False(t, prompt.IsControlC)
-	prompt.IsControlC = isControlC
 
 	previousTextLen = len(document.Text) + 1
 	complete = PromptComplete(document)

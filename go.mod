@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/AlecAivazis/survey/v2 v2.3.7
-	github.com/c-bata/go-prompt v0.2.6-h1
+	github.com/c-bata/go-prompt v0.2.6
 	github.com/clbanning/mxj/v2 v2.7.0
 	github.com/fatih/color v1.19.0
 	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.210
@@ -18,8 +18,6 @@ require (
 	k8s.io/apimachinery v0.36.3
 	k8s.io/client-go v0.36.3
 )
-
-replace github.com/pkg/term => github.com/pkg/term v1.1.0
 
 require (
 	github.com/clbanning/mxj v1.8.5-0.20200714211355-ff02cfb8ea28 // indirect
