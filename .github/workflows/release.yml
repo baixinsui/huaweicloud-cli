@@ -65,7 +65,7 @@ jobs:
         if: matrix.platform.os == 'windows'
         run: |
           go install github.com/akavel/rsrc@v0.10.2
-          rsrc -manifest cmd/hcloud/ico.manifest -o cmd/hcloud/hcloud.syso -ico cmd/hcloud/hcloud.ico
+          rsrc -arch ${{ matrix.platform.arch }} -manifest cmd/hcloud/ico.manifest -o cmd/hcloud/hcloud.syso -ico cmd/hcloud/hcloud.ico
 
       # 交叉编译打包
       - name: Build binary
