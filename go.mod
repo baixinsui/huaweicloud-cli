@@ -19,8 +19,6 @@ require (
 	k8s.io/client-go v0.36.3
 )
 
-replace github.com/pkg/term => github.com/pkg/term v1.1.0
-
 require (
 	github.com/clbanning/mxj v1.8.5-0.20200714211355-ff02cfb8ea28 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
