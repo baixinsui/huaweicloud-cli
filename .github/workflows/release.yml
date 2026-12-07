@@ -52,10 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -65,7 +65,7 @@ jobs:
         if: matrix.platform.os == 'windows'
         run: |
           go install github.com/akavel/rsrc@v0.10.2
-          rsrc -manifest cmd/hcloud/ico.manifest -o cmd/hcloud/hcloud.syso -ico cmd/hcloud/hcloud.ico
+          rsrc -arch ${{ matrix.platform.arch }} -manifest cmd/hcloud/ico.manifest -o cmd/hcloud/hcloud.syso -ico cmd/hcloud/hcloud.ico
 
       # 交叉编译打包
       - name: Build binary
@@ -108,7 +108,7 @@ jobs:
 
       # 上传构建产物为 artifact
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-assets-${{ matrix.platform.os }}-${{ matrix.platform.arch }}
           path: |
@@ -120,11 +120,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # 下载所有平台产物
       - name: Download build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: release-assets-*
           merge-multiple: true
@@ -164,7 +164,7 @@ jobs:
 
       # 上传构建产物和聚合包到 GitHub Release
       - name: Upload Release Asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           files: |
