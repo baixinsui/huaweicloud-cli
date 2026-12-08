@@ -647,7 +647,11 @@ func (conf *Conf) GetLocalConfiguration() {
 	c := result.Config
 	if c.IsLegacyEncrypted() {
 		conf.LegacyEncrypted = true
-		util.Warnln(util.GetMessageWithTwoParam(util.MSG_CONFIG_LEGACY_ENCRYPTED_LOAD_TIPS, util.CliShortName, util.CliShortName))
+		if !legacyEncryptedLoadWarned {
+			// 初始化交互模式和交互模式的首次补全都会读取一次配置文件，如果不更新标记会导致警告被重打印两次。
+			legacyEncryptedLoadWarned = true
+			util.Warnln(util.GetMessageWithTwoParam(util.MSG_CONFIG_LEGACY_ENCRYPTED_LOAD_TIPS, util.CliShortName, util.CliShortName))
+		}
 	}
 	saveFlag := c.assignDefaultValue()
 	conf.Configuration = c

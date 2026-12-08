@@ -5,12 +5,14 @@
 package util
 
 import (
-	"github.com/fatih/color"
-	"github.com/stretchr/testify/assert"
+	"bytes"
 	"os"
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/fatih/color"
+	"github.com/stretchr/testify/assert"
 )
 
 var isGitBash = strings.Contains(os.Getenv("TERM"), "xterm")
@@ -84,9 +86,9 @@ func TestDoPrintln(t *testing.T) {
 		kernel32 = syscall.NewLazyDLL("kernel32.dll")
 		procSetTextAttribute = kernel32.NewProc("SetConsoleTextAttribute")
 	}
-	doPrintln(errorAttribute, "test")
+	doPrintln(output, errorAttribute, "test")
 	supportColor = true
-	doPrintln(errorAttribute, "test")
+	doPrintln(output, errorAttribute, "test")
 	supportColor = IsSupportColor()
 }
 
@@ -96,9 +98,9 @@ func TestDoPrint(t *testing.T) {
 		kernel32 = syscall.NewLazyDLL("kernel32.dll")
 		procSetTextAttribute = kernel32.NewProc("SetConsoleTextAttribute")
 	}
-	doPrint(errorAttribute, "test")
+	doPrint(output, errorAttribute, "test")
 	supportColor = true
-	doPrint(errorAttribute, "test")
+	doPrint(output, errorAttribute, "test")
 	supportColor = IsSupportColor()
 }
 
@@ -108,9 +110,9 @@ func TestDoPrintf(t *testing.T) {
 		kernel32 = syscall.NewLazyDLL("kernel32.dll")
 		procSetTextAttribute = kernel32.NewProc("SetConsoleTextAttribute")
 	}
-	doPrintf(errorAttribute, "test")
+	doPrintf(output, errorAttribute, "test")
 	supportColor = true
-	doPrintf(errorAttribute, "test")
+	doPrintf(output, errorAttribute, "test")
 	supportColor = IsSupportColor()
 }
 
@@ -127,11 +129,11 @@ func TestFormatArgsForPrintln(t *testing.T) {
 }
 
 func TestWinPrint(t *testing.T) {
-	winPrint("test", errorAttribute...)
+	winPrint(output, "test", errorAttribute...)
 }
 
 func TestWinPrintln(t *testing.T) {
-	winPrintln("test", errorAttribute...)
+	winPrintln(output, "test", errorAttribute...)
 }
 
 func TestColorsToWinAttr(t *testing.T) {
@@ -151,7 +153,7 @@ func TestRenderString(t *testing.T) {
 }
 
 func TestWinInternalPrint(t *testing.T) {
-	winInternalPrint("test", colorsToWinAttr(errorAttribute), false)
+	winInternalPrint(output, "test", colorsToWinAttr(errorAttribute), false)
 }
 
 func TestSetConsoleTextAttr(t *testing.T) {
@@ -172,6 +174,91 @@ func TestInfoln_Win(t *testing.T) {
 
 func TestInfoWithOutLineWrap_Win(t *testing.T) {
 	infoWithOutLineWrap("test")
+}
+
+func TestWarnln_Win_SupportColor(t *testing.T) {
+	originalSupportColor := supportColor
+	// Test with supportColor = true
+	supportColor = true
+	buf := &bytes.Buffer{}
+	restore := SetWarnOutput(buf)
+	defer func() {
+		supportColor = originalSupportColor
+		restore()
+	}()
+
+	warnln("test with color")
+	output := buf.String()
+	assert.Contains(t, output, "test with color")
+	assert.Contains(t, output, "\x1b[") // ANSI escape code
+
+	// Test with supportColor = false
+	if isGitBash {
+		kernel32 = syscall.NewLazyDLL("kernel32.dll")
+		procSetTextAttribute = kernel32.NewProc("SetConsoleTextAttribute")
+	}
+	supportColor = false
+	buf.Reset()
+	warnln("test without color")
+	output = buf.String()
+	assert.Contains(t, output, "test without color")
+	assert.NotContains(t, output, "\x1b[") // No ANSI escape code
+}
+
+func TestWarnPrintf_Win_SupportColor(t *testing.T) {
+	originalSupportColor := supportColor
+	// Test with supportColor = true
+	supportColor = true
+	buf := &bytes.Buffer{}
+	restore := SetWarnOutput(buf)
+	defer func() {
+		supportColor = originalSupportColor
+		restore()
+	}()
+	warnPrintf("value: %s", "test")
+	output := buf.String()
+	assert.Contains(t, output, "value: test")
+	assert.Contains(t, output, "\x1b[") // ANSI escape code
+
+	// Test with supportColor = false
+	if isGitBash {
+		kernel32 = syscall.NewLazyDLL("kernel32.dll")
+		procSetTextAttribute = kernel32.NewProc("SetConsoleTextAttribute")
+	}
+	supportColor = false
+	buf.Reset()
+	warnPrintf("value: %s", "test")
+	output = buf.String()
+	assert.Contains(t, output, "value: test")
+	assert.NotContains(t, output, "\x1b[") // No ANSI escape code
+}
+
+func TestWarnWithOutLineWrap_Win_SupportColor(t *testing.T) {
+	originalSupportColor := supportColor
+	// Test with supportColor = true
+	supportColor = true
+	buf := &bytes.Buffer{}
+	restore := SetWarnOutput(buf)
+	defer func() {
+		supportColor = originalSupportColor
+		restore()
+	}()
+	warnWithOutLineWrap("nowrap test")
+	output := buf.String()
+	assert.Contains(t, output, "nowrap test")
+	assert.Contains(t, output, "\x1b[") // ANSI escape code
+
+	// Test with supportColor = false
+	if isGitBash {
+		kernel32 = syscall.NewLazyDLL("kernel32.dll")
+		procSetTextAttribute = kernel32.NewProc("SetConsoleTextAttribute")
+	}
+	supportColor = false
+	buf.Reset()
+	warnWithOutLineWrap("nowrap test")
+	output = buf.String()
+	assert.Contains(t, output, "nowrap test")
+	assert.NotContains(t, output, "\x1b[") // No ANSI escape code
 }
 
 func TestWarnln_Win(t *testing.T) {

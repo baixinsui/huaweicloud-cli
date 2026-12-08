@@ -4,9 +4,11 @@ package util
 
 import (
 	"fmt"
-	"github.com/fatih/color"
 	"io"
+	"os"
 	"strings"
+
+	"github.com/fatih/color"
 )
 
 var (
@@ -25,6 +27,8 @@ var (
 	questionAttribute     = []color.Attribute{color.Bold, color.FgHiWhite}  // Question color style
 	// WarnMode 是否打印warning信息
 	WarnMode = true
+	// warnOutput 是 Warnln 等警告输出的写入目标，Windows 与非 Windows 公用。
+	warnOutput io.Writer = os.Stdout
 )
 
 func initMsg() {
@@ -118,6 +122,20 @@ func Warnln(msg ...interface{}) {
 		return
 	}
 	warnln(msg...)
+}
+
+// SetWarnOutput 把后续告警写到 w，并返回一个函数，调用它会写回原来的输出目标。
+func SetWarnOutput(w io.Writer) func() {
+	previous := warnOutput
+	warnOutput = w
+	return func() { warnOutput = previous }
+}
+
+// writeWarnMsgWithFormat 跨平台统一的 Warn 输出函数，写入 warnOutput 并记录错误
+func writeWarnMsgWithFormat(format string, a ...interface{}) {
+	if _, err := fmt.Fprintf(warnOutput, format, a...); err != nil {
+		CLIDebug("failed to print the warning message: " + err.Error())
+	}
 }
 
 // ConfirmationWithOutLineWrap 以 Confirmation style 打印信息,不换行
