@@ -40,12 +40,12 @@ func TestGetUserAgentValue(t *testing.T) {
 	assert.Nil(t, err)
 	if err == nil {
 		testAgent := getUserAgentValue()
-		assert.Equal(t, "HCloud-CloudShell-CloudShell-CLI/0.1", testAgent)
+		assert.Equal(t, fmt.Sprintf("HCloud-CloudShell-CloudShell-CLI/%s", util.CliVersion), testAgent)
 		err = os.Unsetenv("STACK")
 		assert.Nil(t, err)
 	}
 	testAgent := getUserAgentValue()
-	assert.Equal(t, "HCloud-CLI/0.1", testAgent)
+	assert.Equal(t, fmt.Sprintf("HCloud-CLI/%s", util.CliVersion), testAgent)
 }
 
 func TestGetResponseBodyMap(t *testing.T) {

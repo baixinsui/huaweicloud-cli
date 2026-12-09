@@ -29,15 +29,15 @@ curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/
 
 ```bash
 ==> Resolving latest release
-==> Installing Huawei Cloud CLI v1.0.0 (linux/amd64)
-==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-linux-amd64.tar.gz
-==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-linux-amd64.tar.gz.sha256
+==> Installing Huawei Cloud CLI 1.0.0 (linux/amd64)
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-linux-amd64.tar.gz
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-linux-amd64.tar.gz.sha256
 ==> Verifying checksum
-==> Extracting huaweicloud-cli-linux-amd64.tar.gz
+==> Extracting huaweicloud-cli-1.0.0-linux-amd64.tar.gz
 ==> sudo is required to write to /usr/local/bin
 ==> Installing hcloud to /usr/local/bin/hcloud
 ==> Replacing the existing hcloud executable
-==> Successfully installed Huawei Cloud CLI v1.0.0 to /usr/local/bin/hcloud
+==> Successfully installed Huawei Cloud CLI 1.0.0 to /usr/local/bin/hcloud
 ```
 
 **Windows：**
@@ -51,14 +51,15 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 
 ```bash
 ==> Resolving latest release
-==> Installing Huawei Cloud CLI v1.0.1 (windows/amd64)
-==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.1/huaweicloud-cli-windows-amd64.zip
-==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.1/huaweicloud-cli-windows-amd64.zip.sha256
+==> Installing Huawei Cloud CLI 1.0.0 (windows/amd64)
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-windows-amd64.zip
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-windows-amd64.zip.sha256
 ==> Verifying checksum
-==> Extracting huaweicloud-cli-windows-amd64.zip
+==> Extracting huaweicloud-cli-1.0.0-windows-amd64.zip
 ==> Installing hcloud.exe to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
 ==> Replacing the existing hcloud.exe executable
-==> Successfully installed Huawei Cloud CLI v1.0.1 to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
+==> Successfully installed Huawei Cloud CLI 1.0.0 to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
+==> Added C:\Users\Administrator\AppData\Local\hcloud to the User PATH.
 ```
 
 > 以上所有安装脚本自动检测系统架构（x86_64 / aarch64），本地的安装路径分别是：<br>
@@ -73,14 +74,14 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 
 ```bash
 hcloud version
-当前华为云命令行工具版本: vX.XX.XX
+当前华为云命令行工具版本: 1.0.0
 ```
 
 **升级到最新版本：**
 
 ```bash
 hcloud update
-The current version vX.XX.XX is the latest.
+当前版本 1.0.0 已是最新版本
 ```
 
 ---

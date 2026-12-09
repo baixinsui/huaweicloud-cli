@@ -13,10 +13,10 @@ import (
 //	 0 if v1 == v2
 //	 1 if v1 > v2
 //
-// Supports formats like "1.2.3", "1.2", "1". Non-numeric parts are treated as 0.
+// Supports formats like "v1.2.3", "1.2.3", "1.2", "1". Non-numeric parts are treated as 0.
 func CompareVersion(v1, v2 string) int {
-	parts1 := strings.Split(v1, ".")
-	parts2 := strings.Split(v2, ".")
+	parts1 := strings.Split(strings.TrimPrefix(strings.TrimSpace(v1), "v"), ".")
+	parts2 := strings.Split(strings.TrimPrefix(strings.TrimSpace(v2), "v"), ".")
 
 	maxLen := len(parts1)
 	if len(parts2) > maxLen {

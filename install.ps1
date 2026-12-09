@@ -1,6 +1,6 @@
 # 安装华为云命令行工具（Windows）。
 # Release 标签格式为 vA.B.C。
-# 资产名格式为 huaweicloud-cli-windows-amd64.zip，文件名不含版本号。
+# 资产名格式为 huaweicloud-cli-<version>-windows-amd64.zip，版本号取自 tag（去掉前缀 v）。
 # 用法：irm <url>/install.ps1 | iex
 # 不接受参数。默认安装到 %LOCALAPPDATA%\hcloud，可用环境变量 HCLOUD_INSTALL_DIR 覆盖。
 # 脚本在独立作用域中执行，避免 iex 改掉当前会话的错误处理和函数。
@@ -485,9 +485,10 @@ try {
 
 try {
     Say 'Resolving latest release'
-    $version = Resolve-LatestTag
-    $archive = 'huaweicloud-cli-windows-amd64.zip'
-    $releaseRoot = "https://github.com/$GitHubOwner/$GitHubRepo/releases/download/$version"
+    $tagName = Resolve-LatestTag
+    $version = $tagName.Substring(1)
+    $archive = "huaweicloud-cli-$version-windows-amd64.zip"
+    $releaseRoot = "https://github.com/$GitHubOwner/$GitHubRepo/releases/download/$tagName"
     Say "Installing Huawei Cloud CLI $version (windows/amd64)"
 
     $archivePath = Join-Path $workDir $archive

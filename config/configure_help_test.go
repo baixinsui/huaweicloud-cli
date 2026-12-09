@@ -43,7 +43,7 @@ func TestGetCheckModeList_Intl(t *testing.T) {
 
 func TestFormatPrintOperationHelp(t *testing.T) {
 	FormatPrintOperationHelp(write, util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS), "test", []string{})
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
 		util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS) + "\n\nUsage:\n  test\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
@@ -51,7 +51,7 @@ func TestFormatPrintOperationHelp(t *testing.T) {
 
 func TestConfigureInitHelp(t *testing.T) {
 	configureInitHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
 		util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure init\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
@@ -163,7 +163,7 @@ func TestConfigureDeleteHelp(t *testing.T) {
 
 func TestConfigureTestHelp(t *testing.T) {
 	configureTestHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
 		util.GetMessage(util.MSG_CONFIG_TEST_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure test\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
@@ -171,7 +171,7 @@ func TestConfigureTestHelp(t *testing.T) {
 
 func TestConfigureClearHelp(t *testing.T) {
 	configureClearHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
 		util.GetMessage(util.MSG_CONFIG_CLEAR_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure clear\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
@@ -179,7 +179,7 @@ func TestConfigureClearHelp(t *testing.T) {
 
 func TestConfigureSsoHelp(t *testing.T) {
 	configureSsoHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
 		util.GetMessage(util.MSG_CONFIG_SSO_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure sso\n"
 	expectParam := `
 Params:
@@ -242,7 +242,7 @@ func TestConfigureHelp(t *testing.T) {
 func TestShowCliInfo(t *testing.T) {
 	util.SetCliName()
 	ShowCliInfo(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
 }

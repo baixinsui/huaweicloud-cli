@@ -47,7 +47,7 @@ func TestTemplateOperationHelp(t *testing.T) {
 
 func TestLogOperationHelp(t *testing.T) {
 	LogOperationHelp(write)
-	copyright := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
+	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
 	expect := "\n\nDescription:\n  " + util.GetMessage(util.MSG_LOG_HELP_TIPS) +
 		"\n\nUsage:\n  " + util.CliShortName + " log <operation>\n\nAvailable Operations:\n"
 	if util.IsWindows() {

@@ -114,7 +114,7 @@ func TestDoConfigureCmdHelp(t *testing.T) {
 	ctx.Command.Operation = "show"
 	ctx.Command.SetHelp(true)
 	DoConfigureCmd(ctx)
-	copyright := util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
+	copyright := util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), copyright)
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), DoConfigureCmdExpect)
 	ctx.Write.(*bytes.Buffer).Reset()

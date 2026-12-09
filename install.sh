@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 安装华为云命令行工具。
 # Release 标签格式为 vA.B.C。
-# 资产名格式为 huaweicloud-cli-<os>-<arch>.tar.gz，文件名不含版本号。
+# 资产名格式为 huaweicloud-cli-<version>-<os>-<arch>.tar.gz，版本号取自 tag（去掉前缀 v）。
 set -euo pipefail
 
 export LC_ALL=C
@@ -333,7 +333,7 @@ case "$(uname -s)" in
   Linux) OS="linux" ;;
   Darwin) OS="darwin" ;;
   MINGW*|MSYS*|CYGWIN*)
-    abort "On Windows, download huaweicloud-cli-windows-amd64.zip and huaweicloud-cli-windows-amd64.zip.sha256 from the release."
+    abort "On Windows, download huaweicloud-cli-<version>-windows-amd64.zip and huaweicloud-cli-<version>-windows-amd64.zip.sha256 from the release."
     ;;
   *)
     abort "this script supports Linux and macOS only."
@@ -354,10 +354,11 @@ workdir=$(make_temp_dir) || abort "mktemp is required."
 trap cleanup_install EXIT
 
 say "Resolving latest release"
-VERSION=$(resolve_latest_tag) || exit 1
+TAG_NAME=$(resolve_latest_tag) || exit 1
+VERSION=${TAG_NAME#v}
 
-archive="huaweicloud-cli-${OS}-${ARCH}.tar.gz"
-release_root="https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/${VERSION}"
+archive="huaweicloud-cli-${VERSION}-${OS}-${ARCH}.tar.gz"
+release_root="https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/${TAG_NAME}"
 
 say "Installing Huawei Cloud CLI ${VERSION} (${OS}/${ARCH})"
 
