@@ -5,6 +5,7 @@ env:
   GO_VERSION: "1.26"
   CLI_NAME: "hcloud"
   PACKAGE_NAME: "huaweicloud-cli"
+  DEPOSITORY: "https://cn-north-4-hdn-koocli.obs.cn-north-4.myhuaweicloud.com"
   ENVIRONMENT: "prod"
   CODELABS_DOMAIN: "https://codelabs.cn-north-4.myhuaweicloud.com"
   CODELABS_TEMPLATE_DETAIL_URL: "https://codelabs.developer.huaweicloud.com/api/v1/tenant/code-samples/"
@@ -74,7 +75,7 @@ jobs:
           VERSION="${TAG_NAME#v}"
           LDFLAGS="-s -bindnow -w \
             -X hwcloudcli/util.CliVersion=${VERSION} \
-            -X hwcloudcli/system.DepositoryUrl=https://github.com/${{ github.repository }} \
+            -X hwcloudcli/system.DepositoryUrl=${{ env.DEPOSITORY }} \
             -X hwcloudcli/util.Environment=${{ env.ENVIRONMENT }} \
             -X hwcloudcli/system.codelabsDomain=${{ env.CODELABS_DOMAIN }} \
             -X hwcloudcli/system.codelabsTemplateDetailUrl=${{ env.CODELABS_TEMPLATE_DETAIL_URL }} \
@@ -111,19 +112,19 @@ jobs:
           path: |
             *-${{ matrix.platform.os }}-${{ matrix.platform.arch }}*
 
-  # 聚合打包并上传到 GitHub Release
+  # 将各平台构建产物上传到 GitHub Release
   aggregate:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      # 下载所有平台构建产物
+      # 下载各平台构建产物
       - name: Download build artifacts
         uses: actions/download-artifact@v7
         with:
           pattern: release-assets-*
           merge-multiple: true
 
-      # 上传构建产物到 GitHub Release
+      # 上传各平台构建产物到 GitHub Release
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v3
         with:
