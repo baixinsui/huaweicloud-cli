@@ -22,7 +22,7 @@ func TestGetDownloadParam(t *testing.T) {
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	} else if util.IsMacOS() {
-		assert.Equal(t, "mac", systemType)
+		assert.Equal(t, "darwin", systemType)
 	} else {
 		assert.Equal(t, "linux", systemType)
 	}
@@ -131,6 +131,7 @@ func TestRemoveTempPath(t *testing.T) {
 func TestIsAllowReqUrl(t *testing.T) {
 	assert.True(t, isAllowReqUrl("https://www.huaweicloud.com"))
 	assert.True(t, isAllowReqUrl("https://obs.huawei.com"))
+	assert.True(t, isAllowReqUrl("https://github.com/baixinsui/huaweicloud-cli"))
 	assert.False(t, isAllowReqUrl("https://anyurl.com"))         // not huawei domain
 	assert.False(t, isAllowReqUrl("http://www.huaweicloud.com")) // not https
 	assert.False(t, isAllowReqUrl("https://www.example.com"))    // wrong domain
@@ -148,13 +149,13 @@ func TestSetDependencyRequestUrl(t *testing.T) {
 	DepositoryUrl = "https://invalid.url.example.com"
 	err := SetDependencyRequestUrl()
 	assert.Nil(t, err)
-	assert.Equal(t, "https://invalid.url.example.com/cli/", CliToolUrl)
+	assert.Equal(t, "https://invalid.url.example.com/releases/download/", CliToolUrl)
 
 	util.Environment = "prod"
 	DepositoryUrl = "https://obs.huaweicloud.com"
 	err = SetDependencyRequestUrl()
 	assert.Nil(t, err)
-	assert.Equal(t, "https://obs.huaweicloud.com/cli/", CliToolUrl)
+	assert.Equal(t, "https://obs.huaweicloud.com/releases/download/", CliToolUrl)
 
 	DepositoryUrl = "https://invalid.example.com"
 	err = SetDependencyRequestUrl()
@@ -252,7 +253,7 @@ func TestGetDownloadParam_PlatformSpecific(t *testing.T) {
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	} else {
-		assert.Contains(t, []string{"linux", "mac"}, systemType)
+		assert.Contains(t, []string{"linux", "darwin"}, systemType)
 		assert.Equal(t, "tar.gz", fileType)
 		assert.Equal(t, "application/gzip", contentType)
 	}

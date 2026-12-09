@@ -8,9 +8,11 @@ import (
 	"compress/gzip"
 	"errors"
 	"fmt"
+	"hwcloudcli/config"
 	"hwcloudcli/model"
 	"hwcloudcli/util"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -248,21 +250,27 @@ func checkUpdateShaValue(body []byte, url string) error {
 	return nil
 }
 
-func getUpdateFileName() (string, string, string) {
+func getUpdateFileName(version string) (string, string, string) {
 	systemType, fileType, contentType := GetDownloadParam()
 	packageNamePrefix := "huaweicloud"
+	envSuffix := util.NullString
 	if util.IsBetaEnvironment() {
-		return fmt.Sprintf("%s-cli-%s-%s-beta.%s", packageNamePrefix, systemType, runtime.GOARCH, fileType), fileType, contentType
+		envSuffix = "-beta"
 	} else if util.IsGammaEnvironment() {
-		return fmt.Sprintf("%s-cli-%s-%s-gamma.%s", packageNamePrefix, systemType, runtime.GOARCH, fileType), fileType, contentType
+		envSuffix = "-gamma"
 	}
-	return fmt.Sprintf("%s-cli-%s-%s.%s", packageNamePrefix, systemType, runtime.GOARCH, fileType), fileType, contentType
+	return fmt.Sprintf("%s-cli-%s-%s-%s%s.%s", packageNamePrefix, version, systemType, runtime.GOARCH, envSuffix, fileType), fileType, contentType
 }
 
 // cli工具升级：校验sha256文件，替换为最新cli工具
 func upgrade() error {
-	fileName, fileType, contentType := getUpdateFileName()
-	url := CliToolUrl + model.LatestVersion + fileName
+	version, err := GetLatestVersion()
+	if err != nil {
+		return err
+	}
+	fileName, fileType, contentType := getUpdateFileName(version)
+	// GitHub Release的tag带v前缀，资产文件名中的版本号不带
+	url := CliToolUrl + "v" + version + "/" + fileName
 	util.CLIDebug(fmt.Sprintf("Downloading new %s version…", util.CliFullName))
 	body, err := SendRequestToRemoteRepo(url, contentType)
 	if err != nil {
@@ -369,21 +377,47 @@ func UpdateCli(ctx *model.Context) {
 }
 
 func GetLatestVersion() (string, error) {
-	var version string
-	url := CliToolUrl + "latest/version.txt"
-	contentType := "application/gzip"
-	if util.IsWindows() {
-		contentType = "application/zip"
+	util.CLIDebug(fmt.Sprintf("Checking current %s version…", util.CliFullName))
+	tag, err := getLatestReleaseTag()
+	if err != nil {
+		return util.NullString, util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_NEW_VERSION_ERROR, err.Error()))
+	}
+	// tag形如v0.0.1，版本号只保留数字部分
+	return strings.TrimPrefix(tag, "v"), nil
+}
+
+// 请求releases/latest并读取重定向地址，从中解析出最新版本的tag（不跟随重定向，避免下载页面）
+func getLatestReleaseTag() (string, error) {
+	url := DepositoryUrl + "/releases/latest"
+	client, err := model.BuildHttpClient(config.TimeoutMap[config.ReadTimeoutOldParam],
+		config.TimeoutMap[config.ConnectTimeoutOldParam])
+	if err != nil {
+		return util.NullString, err
+	}
+	client.CheckRedirect = func(request *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
 	}
 
-	util.CLIDebug(fmt.Sprintf("Checking current %s version…", util.CliFullName))
-	body, err := SendRequestToRemoteRepo(url, contentType)
-	if nil != err {
-		return version, util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_NEW_VERSION_ERROR, err.Error()))
+	request, err := http.NewRequest(util.GetMethod, url, nil)
+	if err != nil {
+		return util.NullString, util.CliTagError(err)
 	}
-	version = strings.ReplaceAll(string(body), util.NewlineSeparator, util.NullString)
-	version = strings.ReplaceAll(version, "\r", util.NullString)
-	return version, nil
+	request.Header.Add(model.HeaderUserAgent, util.GetUserAgentValue())
+	response, err := client.Do(request)
+	if err != nil {
+		return util.NullString, util.OpenApiTagError(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+
+	location := response.Header.Get("Location")
+	if location == util.NullString {
+		return util.NullString, util.OpenApiTagError(fmt.Errorf("no release found, http status: %s", response.Status))
+	}
+	tag := location[strings.LastIndex(location, "/")+1:]
+	if tag == util.NullString {
+		return util.NullString, util.OpenApiTagError(errors.New("failed to parse latest release tag"))
+	}
+	return tag, nil
 }
 
 // 判断当前工具是否是最新版本
