@@ -120,51 +120,14 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: checkout
-        uses: actions/checkout@v5
-
-      # 下载所有平台产物
+      # 下载所有平台构建产物
       - name: Download build artifacts
         uses: actions/download-artifact@v7
         with:
           pattern: release-assets-*
           merge-multiple: true
 
-      # 生成 version.txt、安装脚本、聚合包
-      - name: Generate version.txt, install script and aggregate package
-        id: install
-        shell: bash
-        run: |
-          PACKAGE_NAME="${{ env.PACKAGE_NAME }}"
-          INSTALL_FILE="${{ env.INSTALL_FILE_NAME }}"
-          VERSION_NUM="${{ github.ref_name }}"
-          VERSION_NUM="${VERSION_NUM#v}"
-
-          # 生成 version.txt（与 hcloud version 输出一致，不带v）
-          echo "${VERSION_NUM}" > version.txt
-
-          # 基于 install.sh 模板生成安装脚本，仓库地址替换为当前发布仓库
-          cp install.sh "${INSTALL_FILE}"
-          sed -i "s|baixinsui/huaweicloud-cli|${{ github.repository }}|g" "${INSTALL_FILE}"
-
-          # beta/gamma 环境处理
-          ENVIRONMENT="${{ env.ENVIRONMENT }}"
-          if [ "${ENVIRONMENT}" = "beta" ] || [ "${ENVIRONMENT}" = "gamma" ]; then
-            sed -i "s|-amd64\.|&-${ENVIRONMENT}.|g; s|-arm64\.|&-${ENVIRONMENT}.|g; s|-darwin\.|&-${ENVIRONMENT}.|g" "${INSTALL_FILE}"
-            sed -i "s|curl -L|curl --insecure -L|g" "${INSTALL_FILE}"
-          fi
-
-          # 聚合打包: 所有产物 + version.txt + 安装脚本
-          AGGREGATE_TAR="${PACKAGE_NAME}-${VERSION_NUM}.tar.gz"
-          find "${PACKAGE_NAME}"-* version.txt "${INSTALL_FILE}" -type f > tmp.list 2>/dev/null || true
-          if [ -s tmp.list ]; then
-            tar -T tmp.list -czf "${AGGREGATE_TAR}"
-            sha256sum "${AGGREGATE_TAR}" > "${AGGREGATE_TAR}.sha256"
-          fi
-          rm -rf tmp.list version.txt "${INSTALL_FILE}"
-          echo "aggregate_tar=${AGGREGATE_TAR}" >> $GITHUB_OUTPUT
-
-      # 上传构建产物和聚合包到 GitHub Release
+      # 上传构建产物到 GitHub Release
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v3
         with:
@@ -175,5 +138,3 @@ jobs:
             *-darwin-amd64*
             *-darwin-arm64*
             *-windows-amd64*
-            ${{ steps.install.outputs.aggregate_tar }}
-            ${{ steps.install.outputs.aggregate_tar }}.sha256
