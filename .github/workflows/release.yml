@@ -73,9 +73,9 @@ jobs:
           GOOS: ${{ matrix.platform.os }}
           GOARCH: ${{ matrix.platform.arch }}
         run: |
-          VERSION="${{ github.ref_name }}"
-          # 版本号去掉tag的v前缀，与 hcloud version / 产物文件名保持一致
-          VERSION_NUM="${VERSION#v}"
+          # tag 为vX.X.XX格式,注入版本号时移除前缀'v'
+          VERSION="${GUTHUB_REF_NAME#v}"
+#          VERSION_NUM="${VERSION#v}"
           LDFLAGS="-s -bindnow -w \
             -X hwcloudcli/util.CliVersion=${VERSION_NUM} \
             -X hwcloudcli/system.DepositoryUrl=https://github.com/${{ github.repository }} \
