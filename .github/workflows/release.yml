@@ -14,9 +14,6 @@ env:
   ECS_AGENCY_AKSK_URL: "http://169.254.169.254/openstack/latest/securitykey"
   IDENTITY_CENTER_URL: "oidc.%s.myhuaweicloud.com"
   IDENTITY_CENTER_PORTAL_URL: ""
-  CLI_SHORT_NAME: "huaweicloud-cli"
-  CLI_TOOL_NAME: "hcloud"
-  INSTALL_FILE_NAME: "hcloud_install.sh"
 
 on:
   push:
