@@ -77,7 +77,7 @@ jobs:
           VERSION="${GUTHUB_REF_NAME#v}"
 #          VERSION_NUM="${VERSION#v}"
           LDFLAGS="-s -bindnow -w \
-            -X hwcloudcli/util.CliVersion=${VERSION_NUM} \
+            -X hwcloudcli/util.CliVersion=${VERSION} \
             -X hwcloudcli/system.DepositoryUrl=https://github.com/${{ github.repository }} \
             -X hwcloudcli/util.Environment=${{ env.ENVIRONMENT }} \
             -X hwcloudcli/system.codelabsDomain=${{ env.CODELABS_DOMAIN }} \
@@ -98,7 +98,7 @@ jobs:
             beta|gamma) cli_env_suffix="-${{ env.ENVIRONMENT }}" ;;
           esac
 
-          ASSET_NAME="${{ env.PACKAGE_NAME }}-${VERSION_NUM}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
+          ASSET_NAME="${{ env.PACKAGE_NAME }}-${VERSION}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
           if [ "${{ matrix.platform.os }}" = "windows" ]; then
             zip "${ASSET_NAME}.zip" "${OUTPUT}" README.md OpenSourceSoftwareNotice.md
             sha256sum "${ASSET_NAME}.zip" > "${ASSET_NAME}.zip.sha256"
