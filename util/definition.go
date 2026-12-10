@@ -61,7 +61,7 @@ var (
 	CliFullNameCn       = "华为云命令行工具"
 	CliFullNameEn       = "Huawei Cloud CLI"
 	CliFullName         = CliFullNameCn // CLI的官方全称，根据语言动态设置，初始值为中文全称
-	CliVersion          = "0.1"
+	CliVersion          = "0.0.1-dev"
 	CliLogFileSuffix    = ".log"
 	IsMutual            = false // 是否是无交互模式
 )

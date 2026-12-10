@@ -22,10 +22,23 @@
 
 ```bash
 # 管理员用户执行
-curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install.sh | bash -s -- -y
+curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install.sh | bash
 ```
 
-> 安装脚本自动检测系统架构（x86_64 / aarch64），默认安装到 `/usr/local/bin/`。
+上述安装脚本如果执行成功会打印以下内容表示 华为云CLI 安装完成：
+
+```bash
+==> Resolving latest release
+==> Installing Huawei Cloud CLI v1.0.0 (linux/amd64)
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-linux-amd64.tar.gz
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-linux-amd64.tar.gz.sha256
+==> Verifying checksum
+==> Extracting huaweicloud-cli-1.0.0-linux-amd64.tar.gz
+==> sudo is required to write to /usr/local/bin
+==> Installing hcloud to /usr/local/bin/hcloud
+==> Replacing the existing hcloud executable
+==> Successfully installed Huawei Cloud CLI v1.0.0 to /usr/local/bin/hcloud
+```
 
 **Windows：**
 
@@ -37,16 +50,22 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 上述安装脚本如果执行成功会打印以下内容表示 华为云CLI 安装完成：
 
 ```bash
-==> Installing HWCloudCLI 1.2.0 (linux/amd64)
-==> Downloading https://github.com/.../hcloud-linux-amd64-1.2.0.tar.gz
-==> Downloading https://github.com/.../SHA256SUMS
+==> Resolving latest release
+==> Installing Huawei Cloud CLI v1.0.1 (windows/amd64)
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.1/huaweicloud-cli-1.0.1-windows-amd64.zip
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.1/huaweicloud-cli-1.0.1-windows-amd64.zip.sha256
 ==> Verifying checksum
-==> Extracting hcloud-linux-amd64-1.2.0.tar.gz
-==> Installing hcloud to /usr/local/bin/hcloud
-==> Successfully installed HWCloudCLI 1.2.0 to /usr/local/bin/hcloud
+==> Extracting huaweicloud-cli-1.0.1-windows-amd64.zip
+==> Installing hcloud.exe to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
+==> Replacing the existing hcloud.exe executable
+==> Successfully installed Huawei Cloud CLI v1.0.1 to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
 ```
 
-**手动下载：** [官方下载页面](https://support.huaweicloud.com/qs-hcli/hcli_02_003.html)（提供各平台安装包）
+> 以上所有安装脚本自动检测系统架构（x86_64 / aarch64），本地的安装路径分别是：<br>
+> Linux/MacOS：`/usr/local/bin/`<br>
+> Windows：`%LOCALAPPDATA%\hcloud\` (可用 HCLOUD_INSTALL_DIR 环境变量自定义路径）
+
+**手动下载：** [官方下载页面](https://github.com/huaweicloud/huaweicloud-cli/releases)（提供各平台安装包）
 
 **验证安装：**
 
@@ -54,14 +73,14 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 
 ```bash
 hcloud version
-当前华为云命令行工具版本: x.xx.xx
+当前华为云命令行工具版本: X.XX.XX
 ```
 
 **升级到最新版本：**
 
 ```bash
 hcloud update
-The current version x.xx.xx is the latest.
+The current version X.XX.XX is the latest.
 ```
 
 ---
@@ -79,7 +98,7 @@ hcloud configure init
 建议使用 `hcloud configure init` 进行初始配置，而非 `hcloud configure set`，避免将敏感信息暴露在终端、Agent对话历史中。
 获取 AK/SK 请参考[创建访问密钥](https://support.huaweicloud.com/usermanual-hcli/hcli_09.html)。
 
-> 首次运行 华为云CLI 时需确认同意[《华为云隐私政策声明》](https://www.huaweicloud.com/declaration/sa_prp.html)后方可继续使用，通过自动化或 Agent 使用配置 华为云CLI 时可使用 `--cli-agree-privacy-statement=true` 自动同意隐私协议。  
+> 首次运行 华为云CLI 时需确认同意[《华为云隐私政策声明》](https://www.huaweicloud.com/declaration/sa_prp.html)后方可继续使用，通过自动化或 Agent 使用配置 华为云CLI 时可使用 `--cli-agree-privacy-statement=true` 自动同意隐私协议。
 
 ### 步骤 2. 调用 API
 

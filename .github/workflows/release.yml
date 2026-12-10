@@ -15,9 +15,6 @@ env:
   ECS_AGENCY_AKSK_URL: "http://169.254.169.254/openstack/latest/securitykey"
   IDENTITY_CENTER_URL: "oidc.%s.myhuaweicloud.com"
   IDENTITY_CENTER_PORTAL_URL: ""
-  CLI_SHORT_NAME: "huaweicloud-cli"
-  CLI_TOOL_NAME: "hcloud"
-  INSTALL_FILE_NAME: "hcloud_install.sh"
 
 on:
   push:
@@ -74,7 +71,8 @@ jobs:
           GOOS: ${{ matrix.platform.os }}
           GOARCH: ${{ matrix.platform.arch }}
         run: |
-          VERSION="${{ github.ref_name }}"
+          TAG_NAME="${{ github.ref_name }}" 
+          VERSION="${TAG_NAME#v}"
           LDFLAGS="-s -bindnow -w \
             -X hwcloudcli/util.CliVersion=${VERSION} \
             -X hwcloudcli/system.DepositoryUrl=${{ env.DEPOSITORY }} \
@@ -97,7 +95,7 @@ jobs:
             beta|gamma) cli_env_suffix="-${{ env.ENVIRONMENT }}" ;;
           esac
 
-          ASSET_NAME="${{ env.PACKAGE_NAME }}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
+          ASSET_NAME="${{ env.PACKAGE_NAME }}-${VERSION}-${{ matrix.platform.os }}-${{ matrix.platform.arch }}${cli_env_suffix}"
           if [ "${{ matrix.platform.os }}" = "windows" ]; then
             zip "${ASSET_NAME}.zip" "${OUTPUT}" README.md OpenSourceSoftwareNotice.md
             sha256sum "${ASSET_NAME}.zip" > "${ASSET_NAME}.zip.sha256"
@@ -119,50 +117,14 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: checkout
-        uses: actions/checkout@v5
-
-      # 下载所有平台产物
+      # 下载所有平台构建产物
       - name: Download build artifacts
         uses: actions/download-artifact@v7
         with:
           pattern: release-assets-*
           merge-multiple: true
 
-      # 生成 version.txt、安装脚本、聚合包
-      - name: Generate version.txt, install script and aggregate package
-        id: install
-        shell: bash
-        run: |
-          PACKAGE_NAME="${{ env.PACKAGE_NAME }}"
-          INSTALL_FILE="${{ env.INSTALL_FILE_NAME }}"
-
-          # 生成 version.txt
-          echo "${{ github.ref_name }}" > version.txt
-
-          # 基于 install.sh 模板生成安装脚本
-          sed "s|{GITHUB_REPO}|${{ github.repository }}|g" install.sh > "${INSTALL_FILE}"
-          sed -i "s|{PACKAGE_NAME}|${PACKAGE_NAME}|g" "${INSTALL_FILE}"
-          sed -i "s|{SHORT_CLI_NAME}|${{ env.CLI_SHORT_NAME }}|g" "${INSTALL_FILE}"
-          sed -i "s|{CLI_TOOL_NAME}|${{ env.CLI_TOOL_NAME }}|g" "${INSTALL_FILE}"
-
-          # beta/gamma 环境处理
-          ENVIRONMENT="${{ env.ENVIRONMENT }}"
-          if [ "${ENVIRONMENT}" = "beta" ] || [ "${ENVIRONMENT}" = "gamma" ]; then
-            sed -i "s|-amd64\.|&-${ENVIRONMENT}.|g; s|-arm64\.|&-${ENVIRONMENT}.|g; s|-darwin\.|&-${ENVIRONMENT}.|g" "${INSTALL_FILE}"
-            sed -i "s|curl -L|curl --insecure -L|g" "${INSTALL_FILE}"
-          fi
-
-          # 聚合打包: 所有产物 + version.txt + 安装脚本
-          AGGREGATE_TAR="${PACKAGE_NAME}-${{ github.ref_name }}.tar.gz"
-          find "${PACKAGE_NAME}"-* version.txt "${INSTALL_FILE}" -type f > tmp.list 2>/dev/null || true
-          if [ -s tmp.list ]; then
-            tar -T tmp.list -czf "${AGGREGATE_TAR}"
-          fi
-          rm -rf tmp.list version.txt "${INSTALL_FILE}"
-          echo "aggregate_tar=${AGGREGATE_TAR}" >> $GITHUB_OUTPUT
-
-      # 上传构建产物和聚合包到 GitHub Release
+      # 上传各平台构建产物到 GitHub Release
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v3
         with:
@@ -173,4 +135,3 @@ jobs:
             *-darwin-amd64*
             *-darwin-arm64*
             *-windows-amd64*
-            ${{ steps.install.outputs.aggregate_tar }}
