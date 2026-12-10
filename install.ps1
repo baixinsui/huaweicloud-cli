@@ -1,9 +1,9 @@
-# 安装华为云命令行工具（Windows）。
-# Release 标签格式为 vA.B.C。
-# 资产名格式为 huaweicloud-cli-<version>-windows-amd64.zip，版本号取自 tag（去掉前缀 v）。
-# 用法：irm <url>/install.ps1 | iex
-# 不接受参数。默认安装到 %LOCALAPPDATA%\hcloud，可用环境变量 HCLOUD_INSTALL_DIR 覆盖。
-# 脚本在独立作用域中执行，避免 iex 改掉当前会话的错误处理和函数。
+# Install Huawei Cloud CLI (Windows).
+# Release tags use the vA.B.C format.
+# Asset names use huaweicloud-cli-<version>-windows-amd64.zip; <version> is the tag without its leading v.
+# Usage: irm <url>/install.ps1 | iex
+# No parameters. Installs to %LOCALAPPDATA%\hcloud by default; override with HCLOUD_INSTALL_DIR.
+# Runs in an isolated scope so iex does not alter the caller error handling and functions.
 & {
 param([Parameter(ValueFromRemainingArguments = $true)][object[]]$Rest)
 $ErrorActionPreference = 'Stop'
@@ -40,7 +40,7 @@ function Enable-Tls12 {
         }
         [Net.ServicePointManager]::SecurityProtocol = $protocols
     } catch {
-        # 新版 .NET 默认已启用 TLS 1.2。
+        # TLS 1.2 is enabled by default on modern .NET.
     }
 }
 
@@ -269,11 +269,11 @@ function Install-Binary([string]$Source, [string]$Directory) {
         if (Test-Path -LiteralPath $destination) {
             $existing = Get-Item -LiteralPath $destination -Force
             if ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                # 去掉符号链接本身，避免 Replace/Move 写进链接指向的文件。
+                # Exclude the symlink itself so Replace/Move does not write to the link target.
                 [System.IO.File]::Delete($destination)
                 [System.IO.File]::Move($staged, $destination)
             } else {
-                # Replace 在同一目录内一次性换上新文件，旧文件保留到替换成功。
+                # Replace swaps in the new file atomically within the same directory; the old file remains until it succeeds.
                 [System.IO.File]::Replace($staged, $destination, $backup, $true)
                 Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
             }
@@ -349,7 +349,7 @@ function Set-RawPath([EnvironmentVariableTarget]$Target, [string]$Value) {
         try {
             $kind = $key.GetValueKind('Path')
         } catch {
-            # PATH 尚不存在时按可展开字符串创建，保留 %SystemRoot% 这类写法。
+            # Create PATH as an expandable string when absent, preserving entries like %SystemRoot%.
         }
         $key.SetValue('Path', $Value, $kind)
     } finally {
@@ -433,7 +433,7 @@ function Add-InstallDirToPath([string]$Directory) {
         try {
             Publish-EnvironmentChange
         } catch {
-            # 当前会话仍会更新；新窗口可能要重新打开后才能看到 PATH。
+            # The current session is still updated; new windows may need to reopen to see PATH.
         }
         Say "Added $Directory to the $target PATH."
     } else {
@@ -485,9 +485,10 @@ try {
 
 try {
     Say 'Resolving latest release'
-    $version = Resolve-LatestTag
-    $archive = "huaweicloud-cli-$($version.Substring(1))-windows-amd64.zip"
-    $releaseRoot = "https://github.com/$GitHubOwner/$GitHubRepo/releases/download/$version"
+    $tagName = Resolve-LatestTag
+    $version = $tagName.Substring(1)
+    $archive = "huaweicloud-cli-$version-windows-amd64.zip"
+    $releaseRoot = "https://github.com/$GitHubOwner/$GitHubRepo/releases/download/$tagName"
     Say "Installing Huawei Cloud CLI $version (windows/amd64)"
 
     $archivePath = Join-Path $workDir $archive
