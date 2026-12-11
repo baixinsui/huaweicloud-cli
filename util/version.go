@@ -47,8 +47,16 @@ func CompareVersion(v1, v2 string) int {
 	return 0
 }
 
+// trimReleaseVersion 去掉 GitHub Release 标签开头的一个 v，便于和数字版本比较。
+func trimReleaseVersion(version string) string {
+	if len(version) > 1 && (version[0] == 'v' || version[0] == 'V') {
+		return version[1:]
+	}
+	return version
+}
+
 // IsVersionNewer returns true if latest is newer than current,
 // i.e., current < latest in semantic version ordering.
 func IsVersionNewer(current, latest string) bool {
-	return CompareVersion(current, latest) < 0
+	return CompareVersion(trimReleaseVersion(current), trimReleaseVersion(latest)) < 0
 }

@@ -24,9 +24,18 @@ curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/
 
 ```bash
 hcloud update
-huaweicloud-cli将更新到最新版本,是否继续?(y/N): y
-更新成功
 ```
+
+更新成功时伴随以下终端输出：
+
+```bash
+Huawei Cloud CLI will be upgraded to the latest version. Continue? (y/N): y
+Downloading upgrade package 100% (23.5MB/23.5MB)
+Checking upgrade package 100% (23.5MB/23.5MB)
+Upgrade successful.
+```
+
+> Windows仅**Windows 10及更高版本、Windows Server 2016及更高版本**支持通过 `update` 指令更新本地hcloud。
 
 此外，也可从 [GitHub Releases](https://github.com/huaweicloud/huaweicloud-cli/releases) 下载新版本安装包，解压后替换原有 hcloud 二进制文件完成升级。
 也可以通过直接替换 [GitHub Releases](https://github.com/huaweicloud/huaweicloud-cli/releases) 中的二进制解压文件实现升级目标。

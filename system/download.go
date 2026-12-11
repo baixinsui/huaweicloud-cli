@@ -11,23 +11,31 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"hwcloudcli/model"
 	"hwcloudcli/util"
 )
 
+func releasePlatform(goos string) string {
+	switch goos {
+	case "windows":
+		return "windows"
+	case "darwin":
+		return "darwin"
+	default:
+		return "linux"
+	}
+}
+
 // GetDownloadParam 返回下载包对应的系统类型、文件类型及 Content-Type
 func GetDownloadParam() (systemType, fileType, contentType string) {
-	if util.IsWindows() {
-		systemType = "windows"
+	systemType = releasePlatform(runtime.GOOS)
+	if systemType == "windows" {
 		fileType = "zip"
 		contentType = "application/zip"
 		return
-	}
-	systemType = "linux"
-	if util.IsMacOS() {
-		systemType = "mac"
 	}
 	fileType = "tar.gz"
 	contentType = "application/gzip"

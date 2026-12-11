@@ -74,14 +74,18 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 
 ```bash
 hcloud version
-当前华为云命令行工具版本: 1.0.0
+Current Huawei Cloud CLI version: 1.0.0
 ```
 
 **升级到最新版本：**
 
 ```bash
 hcloud update
-当前版本 1.0.0 已是最新版本
+Huawei Cloud CLI will be upgraded to the latest version. Continue? (y/N): y
+Downloading upgrade package 100% (23.5MB/23.5MB)
+Checking upgrade package 100% (23.5MB/23.5MB)
+Upgrade successful.
+Current Huawei Cloud CLI version: 1.1.0
 ```
 
 ---

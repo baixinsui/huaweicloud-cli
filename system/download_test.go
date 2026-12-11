@@ -12,6 +12,13 @@ import (
 	"hwcloudcli/util"
 )
 
+func TestReleasePlatform(t *testing.T) {
+	assert.Equal(t, "darwin", releasePlatform("darwin"))
+	assert.Equal(t, "windows", releasePlatform("windows"))
+	assert.Equal(t, "linux", releasePlatform("linux"))
+	assert.Equal(t, "linux", releasePlatform("freebsd"))
+}
+
 func TestGetDownloadParam(t *testing.T) {
 	systemType, fileType, contentType := GetDownloadParam()
 	assert.NotEmpty(t, systemType)
@@ -22,7 +29,7 @@ func TestGetDownloadParam(t *testing.T) {
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	} else if util.IsMacOS() {
-		assert.Equal(t, "mac", systemType)
+		assert.Equal(t, "darwin", systemType)
 	} else {
 		assert.Equal(t, "linux", systemType)
 	}
@@ -252,7 +259,7 @@ func TestGetDownloadParam_PlatformSpecific(t *testing.T) {
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	} else {
-		assert.Contains(t, []string{"linux", "mac"}, systemType)
+		assert.Contains(t, []string{"linux", "darwin"}, systemType)
 		assert.Equal(t, "tar.gz", fileType)
 		assert.Equal(t, "application/gzip", contentType)
 	}
