@@ -447,3 +447,21 @@ func TestSetProfileValue(t *testing.T) {
 		CliSsoRegion: &common.InputParam{Value: "test_sso_region"}}, &profile)
 	assert.Nil(t, err)
 }
+
+// TestModifyAndSaveConfigurationApplyNewLanguage 验证配置保存成功后立即切换到目标语言
+func TestModifyAndSaveConfigurationApplyNewLanguage(t *testing.T) {
+	oldLang := util.MsgLang
+	defer func() {
+		util.SetMessageByLang(oldLang)
+		util.SetLanguageVars(util.MsgLang)
+	}()
+	util.SetMessageByLang(util.LangCn)
+	util.SetLanguageVars(util.MsgLang)
+	defer util.RemovePath(common.ConfigPath)
+
+	conf := configuration{Language: util.LangEn}
+	err := ModifyAndSaveConfiguration(&conf, util.NullString, common.InputParams{})
+	assert.Nil(t, err)
+	assert.Equal(t, util.LangEn, util.MsgLang)
+	assert.Equal(t, "Configuration successful.", util.GetMessage(util.MSG_CONFIG_SET_SUCCESS))
+}

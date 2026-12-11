@@ -14,7 +14,7 @@ import (
 
 func TestShowVersion(t *testing.T) {
 	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
-	expect := "\n\nDescription:\n  " + util.GetMessage(util.MSG_VERSION_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " version\n"
+	expect := "\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + "\n  " + util.GetMessage(util.MSG_VERSION_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " version\n"
 	params := []common.InputParams{{util.ParamPrefix + util.Help: &common.InputParam{Value: util.NullString, HasParsed: true}},
 		{"XXX": &common.InputParam{Value: util.NullString, HasParsed: true}}}
 	ctx := model.NewContext()
@@ -84,7 +84,7 @@ func TestVersionOperationHelp(t *testing.T) {
 	ctx.Write = write
 	versionOperationHelp(ctx.Write)
 	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
-	expect := "\n\nDescription:\n  " + util.GetMessage(util.MSG_VERSION_USAGE_TIPS) + "\n\nUsage:\n  " +
+	expect := "\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + "\n  " + util.GetMessage(util.MSG_VERSION_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " +
 		util.CliShortName + " version\n"
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), expect)
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), copyright)

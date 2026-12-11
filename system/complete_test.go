@@ -177,10 +177,10 @@ func TestAutoCompleteOperationHelp(t *testing.T) {
 
 func TestAutoCompleteHelp(t *testing.T) {
 	autoCompleteHelp(write)
-	assert.Contains(t, write.String(), "Description:\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_HELP_TIPS))
-	assert.Contains(t, write.String(), "Usage:\n  "+util.CliShortName+" auto-complete <operation>")
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_HELP_TIPS))
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_USAGE_TIPS)+"\n  "+util.CliShortName+" auto-complete <operation>")
 	if !util.IsWindows() {
-		assert.Contains(t, write.String(), "Available Operations:\n  on\n  off\n")
+		assert.Contains(t, write.String(), util.GetMessage(util.MSG_AVAILABLE_OPERATIONS_TIPS)+"\n  on\n  off\n")
 	}
 	write.Reset()
 }
@@ -195,10 +195,10 @@ func TestDoAutoCompleteCmd(t *testing.T) {
 	for _, param := range params {
 		ctx.InputParams = param
 		DoAutoCompleteCmd(ctx)
-		assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Description:\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_HELP_TIPS))
-		assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Usage:\n  "+util.CliShortName+" auto-complete <operation>")
+		assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_HELP_TIPS))
+		assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_USAGE_TIPS)+"\n  "+util.CliShortName+" auto-complete <operation>")
 		if !util.IsWindows() {
-			assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Available Operations:\n  on\n  off\n")
+			assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_AVAILABLE_OPERATIONS_TIPS)+"\n  on\n  off\n")
 		}
 		ctx.Write.(*bytes.Buffer).Reset()
 	}
@@ -215,14 +215,14 @@ func TestDoAutoCompleteCmd(t *testing.T) {
 	ctx.Command.Operation = config.On
 	ctx.Command.SetHelp(true)
 	DoAutoCompleteCmd(ctx)
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Description:\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_ON_USAGE_TIPS))
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Usage:\n  "+util.CliShortName+" auto-complete on")
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_ON_USAGE_TIPS))
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_USAGE_TIPS)+"\n  "+util.CliShortName+" auto-complete on")
 	ctx.Write.(*bytes.Buffer).Reset()
 
 	ctx.Command.Operation = config.Off
 	DoAutoCompleteCmd(ctx)
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Description:\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_OFF_USAGE_TIPS))
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Usage:\n  "+util.CliShortName+" auto-complete off")
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_AUTO_COMPLETE_OFF_USAGE_TIPS))
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_USAGE_TIPS)+"\n  "+util.CliShortName+" auto-complete off")
 	ctx.Write.(*bytes.Buffer).Reset()
 
 	ctx.Command.SetHelp(false)

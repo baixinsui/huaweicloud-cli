@@ -24,17 +24,17 @@ func TestDoLogCmd(t *testing.T) {
 
 	ctx.Command = model.NewCommand()
 	DoLogCmd(ctx)
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Description:\n"+util.SpaceStr+util.GetMessage(util.MSG_LOG_HELP_TIPS))
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n"+util.SpaceStr+util.GetMessage(util.MSG_LOG_HELP_TIPS))
 	ctx.Write.(*bytes.Buffer).Reset()
 
 	ctx.Command.SetHelp(true)
 	DoLogCmd(ctx)
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Description:\n"+util.SpaceStr+util.GetMessage(util.MSG_LOG_HELP_TIPS))
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n"+util.SpaceStr+util.GetMessage(util.MSG_LOG_HELP_TIPS))
 	ctx.Write.(*bytes.Buffer).Reset()
 
 	ctx.InputParams = common.InputParams{"test": &common.InputParam{Value: "test", HasParsed: true}}
 	DoLogCmd(ctx)
-	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "Description:\n"+util.SpaceStr+util.GetMessage(util.MSG_LOG_HELP_TIPS))
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n"+util.SpaceStr+util.GetMessage(util.MSG_LOG_HELP_TIPS))
 	ctx.Write.(*bytes.Buffer).Reset()
 
 	ctx.Command.Service = model.LogOperate

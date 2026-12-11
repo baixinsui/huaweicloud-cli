@@ -22,12 +22,12 @@ import (
 )
 
 func printServiceUsage(service string, write io.Writer) {
-	util.WritePrint(write, "%s:\n  %s %s%s\n\n", config.Usage, util.CliShortName, service,
+	util.WritePrint(write, "%s\n  %s %s%s\n\n", util.GetMessage(util.MSG_USAGE_TIPS), util.CliShortName, service,
 		" <operation> --param1=value1 --param2=value2 ...")
 }
 
 func printServiceInfo(service string, write io.Writer) {
-	util.WritePrint(write, "%s\n  %s\n\n", "Service:", service)
+	util.WritePrint(write, "%s\n  %s\n\n", util.GetMessage(util.MSG_SERVICE_TIPS), service)
 }
 
 func printServiceOperations(cmd *model.Command, write io.Writer) {
@@ -44,7 +44,7 @@ func printServiceOperations(cmd *model.Command, write io.Writer) {
 	if strings.EqualFold(cmd.Service, model.HcopenOperate) {
 		operationList = append(operationList, getHcopenOperate()...)
 	}
-	util.WritePrint(write, "%s\n", "Available Operations:")
+	util.WritePrint(write, "%s\n", util.GetMessage(util.MSG_AVAILABLE_OPERATIONS_TIPS))
 	if err = sliceColumnPrint(write, operationList); err != nil {
 		for _, operation := range operationList {
 			util.NoteWrite(write, util.SpaceStr+operation)
@@ -112,7 +112,7 @@ func getParamDescription(definition model.OperationDefinition, fallback string) 
 }
 
 func printOperationDescription(description string, write io.Writer) {
-	util.WritePrint(write, "%s%s\n", config.Description, util.Colon)
+	util.WritePrint(write, "%s\n", util.GetMessage(util.MSG_DESCRIPTION_TIPS))
 	description = strings.Trim(description, util.OneSpaceStr)
 	description = strings.Trim(description, util.NewlineSeparator)
 	descriptionArr := strings.Split(description, util.NewlineSeparator)
@@ -123,7 +123,7 @@ func printOperationDescription(description string, write io.Writer) {
 }
 
 func printOperationMethod(method string, write io.Writer) {
-	util.WritePrint(write, "%s%s\n", config.Method, util.Colon)
+	util.WritePrint(write, "%s\n", util.GetMessage(util.MSG_METHOD_TIPS))
 	method = strings.Trim(method, util.OneSpaceStr)
 	method = strings.Trim(method, util.NewlineSeparator)
 	util.WritePrint(write, "%s%s\n\n", util.SpaceStr, method)
@@ -157,7 +157,7 @@ func printOperationParams(cmd *model.Command, write io.Writer) {
 	}
 
 	if len(params) != 0 {
-		util.WritePrint(write, "%s%s\n", config.Params, util.Colon)
+		util.WritePrint(write, "%s\n", util.GetMessage(util.MSG_PARAMS_TIPS))
 	}
 	for _, param := range params {
 		util.WritePrint(write, "%s%s\n", util.SpaceStr, param)

@@ -353,7 +353,8 @@ func TestCommandPrintHelpInfo(t *testing.T) {
 	ctx.Command.Service = "testNotExistService"
 	printHelpInfo(ctx.Command, write)
 	assert.Contains(t, write.String(), "\n"+util.CliFullName+" ("+util.CliVersion+") - Copyright (c) "+year+" Huawei Technologies Co., Ltd.")
-	assert.Contains(t, write.String(), "\n\nUsage:\n  hcloud testNotExistService <operation> "+
-		"--param1=value1 --param2=value2 ...\n\nService:\n  testNotExistService\n\n")
+	expect := "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " testNotExistService <operation> " +
+		"--param1=value1 --param2=value2 ...\n\n" + util.GetMessage(util.MSG_SERVICE_TIPS) + "\n  testNotExistService\n\n"
+	assert.Contains(t, write.String(), expect)
 	write.Reset()
 }
