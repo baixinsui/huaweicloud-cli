@@ -73,7 +73,7 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 安装完成后，执行以下命令查看版本信息以确认安装成功：
 
 ```bash
-hcloud version
+hcloud --version
 Current Huawei Cloud CLI version: 1.0.0
 ```
 

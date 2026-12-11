@@ -271,6 +271,12 @@ func ProcessCommand(ctx *model.Context, inputCmd []string) {
 	}
 
 	ctx.Write = os.Stdout
+	// 版本查询参数--version，复用系统命令version的输出逻辑
+	if isVersionRequest(inputCmd) {
+		ctx.Command.Service = model.VersionOperate
+		system.ShowVersion(ctx)
+		return
+	}
 	// 判断是否进入交互式模式
 	if util.IsElemInSliceIgnoreCase(util.ParamPrefix+config.Interactive, inputCmd) {
 		interactiveCommand(ctx.Write)
@@ -324,6 +330,16 @@ func ProcessCommand(ctx *model.Context, inputCmd []string) {
 		return
 	}
 	processServiceCommand(ctx)
+}
+
+// isVersionRequest 判断首个参数是否为 --version。
+// 仅检查首个参数，避免与业务 API 中同名的 --version 参数冲突；
+// version 子命令仍走原有命令路径，保持 version --help 等行为不变。
+func isVersionRequest(inputCmd []string) bool {
+	if len(inputCmd) < 2 {
+		return false
+	}
+	return strings.EqualFold(inputCmd[1], util.ParamPrefix+util.Version)
 }
 
 const promptReleaseTimeout = 10 * time.Second

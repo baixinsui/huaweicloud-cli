@@ -555,3 +555,27 @@ func TestGetResponseBodyStr_CloseError(t *testing.T) {
 	// Verify body was replaced with NopCloser
 	assert.NotNil(t, rsp.Body)
 }
+
+func TestIsVersionRequest(t *testing.T) {
+	assert.False(t, isVersionRequest([]string{util.CliShortName, util.Version}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, util.Version, "--help"}))
+	assert.True(t, isVersionRequest([]string{util.CliShortName, "--version"}))
+	assert.True(t, isVersionRequest([]string{util.CliShortName, "--Version"}))
+	assert.True(t, isVersionRequest([]string{util.CliShortName, "--VERSION"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "-v"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "-version"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "versionx"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "ECS", "NovaListServers", "--version"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "ECS", "-v2"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "--version=1"}))
+}
+
+func TestProcessCommandVersionFlag(t *testing.T) {
+	for _, arg := range []string{"--version"} {
+		ctx := model.NewContext()
+		ctx.Command = model.NewCommand()
+		ProcessCommand(ctx, []string{util.CliShortName, arg})
+		assert.Equal(t, model.VersionOperate, ctx.Command.Service)
+	}
+}

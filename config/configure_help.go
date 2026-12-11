@@ -81,6 +81,7 @@ func getConfigParamDescTip() map[string]string {
 func GetSysParamDescTip() map[string]string {
 	sysParamDescTip := map[string]string{
 		util.Debug: util.GetMessage(util.MSG_DEBUG_USAGE_TIPS), util.Help: util.GetMessage(util.MSG_HELP_USAGE_TIPS),
+		util.Version:      util.GetMessage(util.MSG_VERSION_USAGE_TIPS),
 		Interactive:       util.GetMessage(util.MSG_INTERACTIVE_USAGE_TIPS),
 		CliEndpoint:       util.GetMessage(util.MSG_ENDPOINT_USAGE_TIPS),
 		CliAuthType:       util.GetMessage(util.MSG_AUTH_TYPE_USAGE_TIPS),

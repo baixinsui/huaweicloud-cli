@@ -115,6 +115,7 @@ const (
 	TsvFormat           = "tsv"
 	JsonFormat          = "json"
 	Help                = "help"
+	Version             = "version"
 	DryRun              = "dryrun"
 	Debug               = "debug"
 	Skeleton            = "skeleton"
