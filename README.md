@@ -10,7 +10,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License"></a>
 </p>
 
-> 本项目为华为云命令行工具服务 [KooCLI](https://support.huaweicloud.com/hcli/index.html) 的开源版本，支持除 OBS 服务操作外的全部功能；因配置文件格式不同，迁移时请参考[从 KooCLI 迁移配置](./docs/migration.md)。<br>
+> 本项目为华为云命令行工具服务 [KooCLI](https://support.huaweicloud.com/hcli/index.html) 的开源版本，支持除 OBS 服务操作外的全部功能；因配置文件格式不同，迁移时请参考[从 KooCLI 迁移配置](./docs/zh-cn/migration.md)。<br>
 > 华为云CLI 通过调用云服务开放的 API 执行操作，使用前请确认账号已开通目标服务并具备相应权限。<br>
 > 凭据以明文存储于本地配置文件，建议使用临时凭据（临时 AK/SK + Security Token），避免长期 AccessKey 带来的安全风险。
 

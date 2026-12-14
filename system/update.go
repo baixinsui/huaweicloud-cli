@@ -6,6 +6,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -14,7 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -124,14 +125,7 @@ func renameCli(tgPath, oldCliPath, newCliPath string) error {
 		return errors.New(util.GetMessageWithThreeParam(util.MSG_RENAME_FILE_ERROR, newCliPath, tgPath, util.HandleRenameAfterSaveErr(err)))
 	}
 	if os.Remove(oldCliPath) != nil {
-		if util.IsWindows() {
-			command := exec.Command(util.CliFileAbsPath)
-			if command.Start() != nil {
-				util.CliLogWarning(util.GetMessageWithOneParam(util.MSG_UPDATE_DELETE_OLD_CLI_FAILED, oldCliPath))
-			}
-		} else {
-			util.CliLogWarning(util.GetMessageWithOneParam(util.MSG_UPDATE_DELETE_OLD_CLI_FAILED, oldCliPath))
-		}
+		util.CliLogWarning(util.GetMessageWithOneParam(util.MSG_UPDATE_DELETE_OLD_CLI_FAILED, oldCliPath))
 	}
 	return nil
 }
@@ -271,9 +265,9 @@ func (z *updateZip) unZip() error {
 }
 
 // 升级前校验。确认安装包对应的 SHA256 是否合规。
-func checkUpdateShaValue(body []byte, checksumURL, fileName string) error {
+func checkUpdateShaValue(ctx context.Context, body []byte, checksumURL, fileName string) error {
 	util.CLIDebug(fmt.Sprintf("Checking %s integrity…", util.CliFullName))
-	shaBody, err := SendRequestToRemoteRepo(checksumURL, model.JsonContentType)
+	shaBody, err := SendRequestToRemoteRepo(ctx, checksumURL, model.JsonContentType)
 	if err != nil {
 		return util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_SHA_VALUE_ERROR, err.Error()))
 	}
@@ -355,8 +349,8 @@ func (p *progressReader) Read(buf []byte) (int, error) {
 	return n, err
 }
 
-func downloadReleasePackage(url, contentType string) ([]byte, error) {
-	request, err := http.NewRequest(util.GetMethod, url, nil)
+func downloadReleasePackage(ctx context.Context, url, contentType string) ([]byte, error) {
+	request, err := http.NewRequestWithContext(ctx, util.GetMethod, url, nil)
 	if err != nil {
 		return nil, util.CliTagError(err)
 	}
@@ -523,14 +517,18 @@ func upgrade(tag string) error {
 	fileName, fileType, contentType := getUpdateFileName(tag)
 	assetURL := releaseAssetURL(tag, fileName)
 	util.CLIDebug(fmt.Sprintf("Downloading new %s version…", util.CliFullName))
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+
 	var body []byte
 	err := runWithReadTimeout(releaseDownloadTimeout, func() error {
 		var reqErr error
-		body, reqErr = downloadReleasePackage(assetURL, contentType)
+		body, reqErr = downloadReleasePackage(ctx, assetURL, contentType)
 		if reqErr != nil {
 			return util.ResetErrorMessage(reqErr, util.GetMessageWithOneParam(util.MSG_UPDATE_DOWNLOAD_CLI_ERROR, reqErr.Error()))
 		}
-		return checkUpdateShaValue(body, assetURL+model.ShaSuffix, fileName)
+		return checkUpdateShaValue(ctx, body, assetURL+model.ShaSuffix, fileName)
 	})
 	if err != nil {
 		return err
@@ -726,7 +724,9 @@ func resolveLatestReleaseTag() (string, error) {
 		return "", err
 	}
 	request.Header.Set(model.HeaderUserAgent, util.GetUserAgentValue())
-	client, err := model.BuildHttpClient(releaseConnectTimeout, releaseConnectTimeout)
+	readTimeout := config.TimeoutMap[config.ReadTimeoutOldParam]
+	connectTimeout := config.TimeoutMap[config.ConnectTimeoutOldParam]
+	client, err := model.BuildHttpClient(readTimeout, connectTimeout)
 	if err != nil {
 		return "", err
 	}

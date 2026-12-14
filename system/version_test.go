@@ -7,13 +7,11 @@ import (
 	"hwcloudcli/common"
 	"hwcloudcli/model"
 	"hwcloudcli/util"
-	"strconv"
 	"testing"
-	"time"
 )
 
 func TestShowVersion(t *testing.T) {
-	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
+	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + util.CopyrightOriginYear + " Huawei Technologies Co., Ltd."
 	expect := "\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + "\n  " + util.GetMessage(util.MSG_VERSION_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " version\n"
 	params := []common.InputParams{{util.ParamPrefix + util.Help: &common.InputParam{Value: util.NullString, HasParsed: true}},
 		{"XXX": &common.InputParam{Value: util.NullString, HasParsed: true}}}
@@ -83,7 +81,7 @@ func TestVersionOperationHelp(t *testing.T) {
 	ctx.Command.Service = model.VersionOperate
 	ctx.Write = write
 	versionOperationHelp(ctx.Write)
-	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
+	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + util.CopyrightOriginYear + " Huawei Technologies Co., Ltd."
 	expect := "\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + "\n  " + util.GetMessage(util.MSG_VERSION_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " +
 		util.CliShortName + " version\n"
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), expect)

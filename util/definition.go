@@ -123,6 +123,7 @@ const (
 	CliOutputNum        = "cli-output-num"
 	HtmlContentType     = "text/html"
 	xHtmlContentType    = "application/xhtml+xml"
+	CopyrightOriginYear = "2026"
 )
 
 // 定义进行特殊处理的error信息

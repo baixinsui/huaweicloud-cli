@@ -4,9 +4,7 @@ package cli
 import (
 	"bytes"
 	"math"
-	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -347,7 +345,7 @@ func TestAssociationService(t *testing.T) {
 }
 
 func TestCommandPrintHelpInfo(t *testing.T) {
-	year := strconv.Itoa(time.Now().Year())
+	year := util.CopyrightOriginYear
 	ctx, err := prepareContextForTest(nil)
 	assert.Nil(t, err)
 	if err != nil {

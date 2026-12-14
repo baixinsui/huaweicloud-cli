@@ -6,6 +6,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -103,7 +104,7 @@ func getZipOrTarGzForUpdateForTest(fileType string) (string, error) {
 		contentType = "application/zip"
 	}
 	downloadUrl := releaseAssetURL(tag, fileName)
-	body, err := SendRequestToRemoteRepo(downloadUrl, contentType)
+	body, err := SendRequestToRemoteRepo(context.Background(), downloadUrl, contentType)
 	if err != nil {
 		return util.NullString, err
 	}
@@ -261,7 +262,7 @@ func TestRenameCli(t *testing.T) {
 }
 
 func TestCheckUpdateShaValue(t *testing.T) {
-	err := checkUpdateShaValue([]byte("test"), "test", "pkg.tar.gz")
+	err := checkUpdateShaValue(context.Background(), []byte("test"), "test", "pkg.tar.gz")
 	util.EqualError(t, err, fmt.Sprint(util.OpenApiError, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_SHA_VALUE_ERROR,
 		"http: no Host in request URL")))
 }
@@ -738,9 +739,9 @@ func TestCheckUpdateShaValueFromServer(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	assert.Nil(t, checkUpdateShaValue(payload, server.URL+"/good", fileName))
-	assert.NotNil(t, checkUpdateShaValue(payload, server.URL+"/mismatch", fileName))
-	assert.NotNil(t, checkUpdateShaValue(payload, server.URL+"/other", fileName))
+	assert.Nil(t, checkUpdateShaValue(context.Background(), payload, server.URL+"/good", fileName))
+	assert.NotNil(t, checkUpdateShaValue(context.Background(), payload, server.URL+"/mismatch", fileName))
+	assert.NotNil(t, checkUpdateShaValue(context.Background(), payload, server.URL+"/other", fileName))
 }
 
 func TestUpgradeFromReleaseServer(t *testing.T) {

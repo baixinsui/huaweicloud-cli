@@ -3,6 +3,7 @@ package system
 
 import (
 	"archive/zip"
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -175,12 +176,12 @@ func TestSetDependencyRequestUrl(t *testing.T) {
 }
 
 func TestSendRequestToRemoteRepo_InvalidUrl(t *testing.T) {
-	_, err := SendRequestToRemoteRepo("http://", "application/json")
+	_, err := SendRequestToRemoteRepo(context.Background(), "http://", "application/json")
 	assert.NotNil(t, err)
 }
 
 func TestGetShaValue_InvalidUrl(t *testing.T) {
-	_, err := GetShaValue("http://invalid.test.example.com", "application/json")
+	_, err := GetShaValue(context.Background(), "http://invalid.test.example.com", "application/json")
 	assert.NotNil(t, err)
 }
 
