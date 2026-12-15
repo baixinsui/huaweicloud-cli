@@ -4,15 +4,17 @@ package cli
 
 import (
 	"fmt"
-	"github.com/c-bata/go-prompt"
-	"hwcloudcli/config"
-	"hwcloudcli/model"
-	"hwcloudcli/util"
 	"io"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"hwcloudcli/config"
+	"hwcloudcli/model"
+	"hwcloudcli/util"
+
+	"github.com/chnsz/go-prompt"
 )
 
 var (

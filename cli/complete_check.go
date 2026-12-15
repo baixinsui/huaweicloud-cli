@@ -3,13 +3,15 @@
 package cli
 
 import (
-	"github.com/c-bata/go-prompt"
+	"strconv"
+	"strings"
+
+	"github.com/chnsz/go-prompt"
+
 	"hwcloudcli/common"
 	"hwcloudcli/config"
 	"hwcloudcli/model"
 	"hwcloudcli/util"
-	"strconv"
-	"strings"
 )
 
 func dontContainsRegion(options common.InputParams) bool {

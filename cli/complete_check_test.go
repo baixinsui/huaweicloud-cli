@@ -2,13 +2,15 @@
 package cli
 
 import (
-	"github.com/c-bata/go-prompt"
+	"testing"
+
+	"github.com/chnsz/go-prompt"
 	"github.com/stretchr/testify/assert"
+
 	"hwcloudcli/common"
 	"hwcloudcli/config"
 	"hwcloudcli/model"
 	"hwcloudcli/util"
-	"testing"
 )
 
 var (

@@ -3,7 +3,8 @@
 package cli
 
 import (
-	"github.com/c-bata/go-prompt"
+	"github.com/chnsz/go-prompt"
+
 	"hwcloudcli/config"
 	"hwcloudcli/model"
 	"hwcloudcli/system"

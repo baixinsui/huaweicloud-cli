@@ -4,7 +4,7 @@ package cli
 import (
 	"testing"
 
-	"github.com/c-bata/go-prompt"
+	"github.com/chnsz/go-prompt"
 	"github.com/stretchr/testify/assert"
 
 	"hwcloudcli/config"
