@@ -6,17 +6,60 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
-	"hwcloudcli/model"
-	"hwcloudcli/util"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
-	"os/exec"
+	"os/signal"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
+	"time"
+
+	"hwcloudcli/config"
+	"hwcloudcli/model"
+	"hwcloudcli/util"
 )
+
+const (
+	releaseDownloadTimeout = 900 * time.Second
+	releaseConnectTimeout  = 60 * time.Second
+)
+
+var (
+	releaseRepoRawURL = "https://github.com/huaweicloud/huaweicloud-cli"
+
+	currentReleaseOS = func() (string, string) { return runtime.GOOS, runtime.GOARCH }
+
+	releaseTagPattern    = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
+	releaseSHA256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+func runWithReadTimeout(timeout time.Duration, fn func() error) error {
+	previousRead := config.TimeoutMap[config.ReadTimeoutOldParam]
+	previousConnect := config.TimeoutMap[config.ConnectTimeoutOldParam]
+	config.TimeoutMap[config.ReadTimeoutOldParam] = timeout
+	config.TimeoutMap[config.ConnectTimeoutOldParam] = releaseConnectTimeout
+	defer func() {
+		config.TimeoutMap[config.ReadTimeoutOldParam] = previousRead
+		config.TimeoutMap[config.ConnectTimeoutOldParam] = previousConnect
+	}()
+	return fn()
+}
+
+func githubRepoBase() *url.URL {
+	parsed, err := url.Parse(releaseRepoRawURL)
+	if err != nil {
+		panic(err)
+	}
+	return parsed
+}
 
 func getCliMode(file string) os.FileMode {
 	fileInfo, err := os.Stat(file)
@@ -82,14 +125,7 @@ func renameCli(tgPath, oldCliPath, newCliPath string) error {
 		return errors.New(util.GetMessageWithThreeParam(util.MSG_RENAME_FILE_ERROR, newCliPath, tgPath, util.HandleRenameAfterSaveErr(err)))
 	}
 	if os.Remove(oldCliPath) != nil {
-		if util.IsWindows() {
-			command := exec.Command(util.CliFileAbsPath)
-			if command.Start() != nil {
-				util.CliLogWarning(util.GetMessageWithOneParam(util.MSG_UPDATE_DELETE_OLD_CLI_FAILED, oldCliPath))
-			}
-		} else {
-			util.CliLogWarning(util.GetMessageWithOneParam(util.MSG_UPDATE_DELETE_OLD_CLI_FAILED, oldCliPath))
-		}
+		util.CliLogWarning(util.GetMessageWithOneParam(util.MSG_UPDATE_DELETE_OLD_CLI_FAILED, oldCliPath))
 	}
 	return nil
 }
@@ -228,48 +264,273 @@ func (z *updateZip) unZip() error {
 	return nil
 }
 
-// 升级前校验
-func checkUpdateShaValue(body []byte, url string) error {
+// 升级前校验。确认安装包对应的 SHA256 是否合规。
+func checkUpdateShaValue(ctx context.Context, body []byte, checksumURL, fileName string) error {
 	util.CLIDebug(fmt.Sprintf("Checking %s integrity…", util.CliFullName))
-	shaValue, err := GetShaValue(url, model.JsonContentType)
+	shaBody, err := SendRequestToRemoteRepo(ctx, checksumURL, model.JsonContentType)
 	if err != nil {
 		return util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_SHA_VALUE_ERROR, err.Error()))
 	}
-
-	calValue, err := CalShaValue(body)
+	shaValue, err := expectedReleaseSHA256(shaBody, fileName)
 	if err != nil {
 		return util.CliTagError(util.GetMessageWithOneParam(util.MSG_UPDATE_GET_SHA_VALUE_ERROR, err.Error()))
 	}
 
-	if calValue != shaValue {
+	calValue, err := calShaValueWithProgress(body)
+	if err != nil {
+		return util.CliTagError(util.GetMessageWithOneParam(util.MSG_UPDATE_GET_SHA_VALUE_ERROR, err.Error()))
+	}
+
+	if !strings.EqualFold(calValue, shaValue) {
 		return util.CliTagError(util.GetMessage(util.MSG_CHECK_INTEGRITY_VALUE_TIPS))
 	}
 
 	return nil
 }
 
-func getUpdateFileName() (string, string, string) {
-	systemType, fileType, contentType := GetDownloadParam()
-	packageNamePrefix := "huaweicloud"
-	if util.IsBetaEnvironment() {
-		return fmt.Sprintf("%s-cli-%s-%s-beta.%s", packageNamePrefix, systemType, runtime.GOARCH, fileType), fileType, contentType
-	} else if util.IsGammaEnvironment() {
-		return fmt.Sprintf("%s-cli-%s-%s-gamma.%s", packageNamePrefix, systemType, runtime.GOARCH, fileType), fileType, contentType
+func expectedReleaseSHA256(body []byte, fileName string) (string, error) {
+	text := strings.ReplaceAll(string(body), "\r\n", "\n")
+	text = strings.ReplaceAll(text, "\r", "\n")
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		sum := strings.ToLower(fields[0])
+		name := strings.TrimPrefix(fields[1], "*")
+		if releaseSHA256Pattern.MatchString(sum) && name == fileName {
+			return sum, nil
+		}
 	}
-	return fmt.Sprintf("%s-cli-%s-%s.%s", packageNamePrefix, systemType, runtime.GOARCH, fileType), fileType, contentType
+	return "", errors.New("checksum file does not contain a SHA256 for " + fileName)
+}
+
+func parseReleaseVersion(tag string) string {
+	return strings.TrimPrefix(tag, "v")
+}
+
+func getUpdateFileName(tag string) (string, string, string) {
+	systemType, fileType, contentType := GetDownloadParam()
+	version := parseReleaseVersion(tag)
+	if util.IsBetaEnvironment() {
+		return fmt.Sprintf("%s-%s-%s-%s-beta.%s", util.CliName, version, systemType, runtime.GOARCH, fileType), fileType, contentType
+	} else if util.IsGammaEnvironment() {
+		return fmt.Sprintf("%s-%s-%s-%s-gamma.%s", util.CliName, version, systemType, runtime.GOARCH, fileType), fileType, contentType
+	}
+	return fmt.Sprintf("%s-%s-%s-%s.%s", util.CliName, version, systemType, runtime.GOARCH, fileType), fileType, contentType
+}
+
+var (
+	downloadProgressOut io.Writer = os.Stdout
+	progressLineWidth   int
+)
+
+type progressReader struct {
+	reader io.Reader
+	total  int64
+	read   int64
+	nextAt time.Time
+}
+
+func (p *progressReader) Read(buf []byte) (int, error) {
+	n, err := p.reader.Read(buf)
+	if n > 0 {
+		p.read += int64(n)
+		now := time.Now()
+		if !now.Before(p.nextAt) {
+			printDownloadProgress(p.read, p.total, false)
+			p.nextAt = now.Add(time.Second)
+		}
+	}
+	return n, err
+}
+
+func downloadReleasePackage(ctx context.Context, url, contentType string) ([]byte, error) {
+	request, err := http.NewRequestWithContext(ctx, util.GetMethod, url, nil)
+	if err != nil {
+		return nil, util.CliTagError(err)
+	}
+	request.URL.Scheme = model.HttpsScheme
+	request.Header.Add(util.HeaderContentType, contentType)
+	response, err := model.SendRequest(request, 0, false)
+	if err != nil {
+		return nil, util.OpenApiTagError(err)
+	}
+	if response == nil || !util.IsSuccess(response.StatusCode) {
+		_, bodyErr := util.GetResponseBody(response, true)
+		if bodyErr != nil {
+			return nil, util.OpenApiTagError(bodyErr)
+		}
+		return nil, util.OpenApiTagError(errors.New(util.GetMessage(util.MSG_API_INFO_RESPONSE_BODY_EMPTY_ERROR)))
+	}
+	body, err := readBodyWithProgress(response)
+	if err != nil {
+		return nil, util.OpenApiTagError(err)
+	}
+	return body, nil
+}
+
+func readBodyWithProgress(response *http.Response) ([]byte, error) {
+	if response.Body == nil {
+		return nil, errors.New(util.GetMessage(util.MSG_API_INFO_RESPONSE_BODY_EMPTY_ERROR))
+	}
+	defer response.Body.Close()
+	reader := &progressReader{reader: response.Body, total: response.ContentLength, nextAt: time.Now()}
+	body, err := io.ReadAll(reader)
+	printDownloadProgress(int64(len(body)), response.ContentLength, true)
+	if err != nil {
+		return nil, errors.New(util.GetMessageWithOneParam(util.MSG_READ_RESPONSE_BODY_ERROR, err.Error()))
+	}
+	if len(body) == 0 {
+		return nil, errors.New(util.GetMessage(util.MSG_API_INFO_RESPONSE_BODY_EMPTY_ERROR))
+	}
+	return body, nil
+}
+
+func calShaValueWithProgress(body []byte) (string, error) {
+	hash := sha256.New()
+	total := int64(len(body))
+	const chunk int64 = 256 * 1024
+	nextAt := time.Now()
+	var read int64
+	for offset := int64(0); offset < total || (total == 0 && read == 0); offset += chunk {
+		end := offset + chunk
+		if end > total {
+			end = total
+		}
+		if _, err := hash.Write(body[offset:end]); err != nil {
+			return "", err
+		}
+		read = end
+		now := time.Now()
+		done := read == total
+		if done || !now.Before(nextAt) {
+			printCheckProgress(read, total, done)
+			nextAt = now.Add(200 * time.Millisecond)
+		}
+		if total == 0 {
+			break
+		}
+	}
+	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+func printCheckProgress(read, total int64, done bool) {
+	var line string
+	if total > 0 {
+		percent := read * 100 / total
+		if percent > 100 {
+			percent = 100
+		}
+		line = util.GetMessageWithThreeParam(util.MSG_UPDATE_CHECK_PROGRESS, fmt.Sprintf("%d", percent), formatByteSize(read), formatByteSize(total))
+	} else {
+		line = util.GetMessageWithOneParam(util.MSG_UPDATE_CHECK_PROGRESS_UNKNOWN, formatByteSize(read))
+	}
+	writeProgressLine(line, done)
+}
+
+func printDownloadProgress(read, total int64, done bool) {
+	var line string
+	if total > 0 {
+		percent := read * 100 / total
+		if percent > 100 {
+			percent = 100
+		}
+		line = util.GetMessageWithThreeParam(util.MSG_UPDATE_DOWNLOAD_PROGRESS, fmt.Sprintf("%d", percent), formatByteSize(read), formatByteSize(total))
+	} else {
+		line = util.GetMessageWithOneParam(util.MSG_UPDATE_DOWNLOAD_PROGRESS_UNKNOWN, formatByteSize(read))
+	}
+	writeProgressLine(line, done)
+}
+
+func writeProgressLine(line string, done bool) {
+	width := displayWidth(line)
+	pad := 0
+	if width < progressLineWidth {
+		pad = progressLineWidth - width
+	} else {
+		progressLineWidth = width
+	}
+	blank := strings.Repeat(" ", pad)
+	if done {
+		fmt.Fprintf(downloadProgressOut, "\r%s%s\n", line, blank)
+		progressLineWidth = 0
+		return
+	}
+	fmt.Fprintf(downloadProgressOut, "\r%s%s", line, blank)
+}
+
+func isWideRune(r rune) bool {
+	return (r >= 0x1100 && r <= 0x115F) ||
+		(r >= 0x2E80 && r <= 0xA4CF) ||
+		(r >= 0xAC00 && r <= 0xD7A3) ||
+		(r >= 0xF900 && r <= 0xFAFF) ||
+		(r >= 0xFE10 && r <= 0xFE19) ||
+		(r >= 0xFE30 && r <= 0xFE6F) ||
+		(r >= 0xFF00 && r <= 0xFF60) ||
+		(r >= 0xFFE0 && r <= 0xFFE6) ||
+		(r >= 0x1F300 && r <= 0x1F64F) ||
+		(r >= 0x1F900 && r <= 0x1F9FF) ||
+		(r >= 0x20000 && r <= 0x3FFFD)
+}
+
+func displayWidth(s string) int {
+	width := 0
+	for _, r := range s {
+		if isWideRune(r) {
+			width += 2
+			continue
+		}
+		width++
+	}
+	return width
+}
+
+func formatByteSize(n int64) string {
+	if n < 0 {
+		n = 0
+	}
+	const unit int64 = 1024
+	if n < unit {
+		return fmt.Sprintf("%dB", n)
+	}
+	div, exp := unit, 0
+	for value := n / unit; value >= unit && exp < len("KMG")-1; value /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f%cB", float64(n)/float64(div), "KMG"[exp])
 }
 
 // cli工具升级：校验sha256文件，替换为最新cli工具
-func upgrade() error {
-	fileName, fileType, contentType := getUpdateFileName()
-	url := CliToolUrl + model.LatestVersion + fileName
-	util.CLIDebug(fmt.Sprintf("Downloading new %s version…", util.CliFullName))
-	body, err := SendRequestToRemoteRepo(url, contentType)
-	if err != nil {
-		return util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_DOWNLOAD_CLI_ERROR, err.Error()))
+func upgrade(tag string) error {
+	if !releaseTagPattern.MatchString(tag) {
+		return util.UseTagError(util.GetMessageWithOneParam(util.MSG_UPDATE_FAILED_ERROR, "invalid release tag"))
 	}
+	if err := checkReleaseArch(); err != nil {
+		return err
+	}
+	fileName, fileType, contentType := getUpdateFileName(tag)
+	assetURL := releaseAssetURL(tag, fileName)
+	util.CLIDebug(fmt.Sprintf("Downloading new %s version…", util.CliFullName))
 
-	if err = checkUpdateShaValue(body, url+model.ShaSuffix); err != nil {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+
+	var body []byte
+	err := runWithReadTimeout(releaseDownloadTimeout, func() error {
+		var reqErr error
+		body, reqErr = downloadReleasePackage(ctx, assetURL, contentType)
+		if reqErr != nil {
+			return util.ResetErrorMessage(reqErr, util.GetMessageWithOneParam(util.MSG_UPDATE_DOWNLOAD_CLI_ERROR, reqErr.Error()))
+		}
+		return checkUpdateShaValue(ctx, body, assetURL+model.ShaSuffix, fileName)
+	})
+	if err != nil {
 		return err
 	}
 
@@ -335,19 +596,24 @@ func UpdateCli(ctx *model.Context) {
 	if ctx.Command == nil {
 		return
 	}
-	util.CLIDebug("DepositoryUrl is " + CliToolUrl)
+	util.CLIDebug("ReleaseUrl is " + githubRepoBase().String() + "/releases/latest")
 	util.CLIDebug("CliHome is " + util.CliHome)
 	util.CLIDebug("CliFilePath is " + util.CliFileAbsPath)
 	if checkUpdateCmdParam(ctx) {
 		return
 	}
-	// 校验版本,最新版本时返回“当前版本已是最新版本”,否则更新
-	isLatest, err := isLatestVersion()
-	if err != nil {
+	if err := checkReleaseArch(); err != nil {
 		util.Errorln(err)
 		return
 	}
-	if isLatest {
+	// 只解析一次最新标签，版本比较和下载使用同一个标签。
+	tag, err := GetLatestVersion()
+	if err != nil {
+		util.Errorln(util.UseTagError(util.GetMessageWithOneParam(util.MSG_UPDATE_FAILED_ERROR, err.Error())))
+		return
+	}
+	util.CLIDebug(fmt.Sprintf("Current version: %v, Latest version: %v", util.CliVersion, parseReleaseVersion(tag)))
+	if !util.IsVersionNewer(util.CliVersion, tag) {
 		util.CliLogInfoAndInfoln(util.GetMessageWithOneParam(util.MSG_THE_LATEST_VERSION_TIPS, util.CliVersion))
 		return
 	}
@@ -357,43 +623,136 @@ func UpdateCli(ctx *model.Context) {
 	}
 	util.IsMutual = false
 
-	if err = upgrade(); err != nil {
+	if err = upgrade(tag); err != nil {
 		util.Errorln(err)
-		util.Infoln(fmt.Sprintf("\n%s", util.GetMessageWithOneParam(util.MSG_DOWNLOAD_LATEST_PKG_IN_WEB_TIPS, util.GetSupportUrl(util.DownloadSupport))))
+		util.Infoln(fmt.Sprintf("\n%s", util.GetMessageWithOneParam(util.MSG_DOWNLOAD_LATEST_PKG_IN_WEB_TIPS, releaseRepoRawURL+"/releases")))
 		return
 	}
 	util.CliLogInfoAndInfoln(util.GetMessage(util.MSG_UPDATE_SUCCESS))
+	util.CliLogInfoAndInfoln(util.GetMessageWithTwoParam(util.MSG_THE_CURRENT_VERSION_TIPS, util.CliFullName, parseReleaseVersion(tag)))
 	if util.InteractiveMode {
 		util.CliLogInfoAndInfoln(util.GetMessage(util.MSG_UPGRADE_SUCCESS_IN_INTERACTIVE_MODE_TIPS))
 	}
 }
 
 func GetLatestVersion() (string, error) {
-	var version string
-	url := CliToolUrl + "latest/version.txt"
-	contentType := "application/gzip"
-	if util.IsWindows() {
-		contentType = "application/zip"
-	}
-
 	util.CLIDebug(fmt.Sprintf("Checking current %s version…", util.CliFullName))
-	body, err := SendRequestToRemoteRepo(url, contentType)
-	if nil != err {
-		return version, util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_NEW_VERSION_ERROR, err.Error()))
+	tag, err := resolveLatestReleaseTag()
+	if err != nil {
+		return util.NullString, util.ResetErrorMessage(err, util.GetMessageWithOneParam(util.MSG_UPDATE_GET_NEW_VERSION_ERROR, err.Error()))
 	}
-	version = strings.ReplaceAll(string(body), util.NewlineSeparator, util.NullString)
-	version = strings.ReplaceAll(version, "\r", util.NullString)
-	return version, nil
+	return tag, nil
 }
 
-// 判断当前工具是否是最新版本
-func isLatestVersion() (bool, error) {
-	version, err := GetLatestVersion()
-	if err != nil {
-		return false, util.UseTagError(util.GetMessageWithOneParam(util.MSG_UPDATE_FAILED_ERROR, err.Error()))
+func unsupportedReleaseArch(goos, goarch string) bool {
+	return goos == "windows" && goarch != "amd64"
+}
+
+func checkReleaseArch() error {
+	goos, goarch := currentReleaseOS()
+	if unsupportedReleaseArch(goos, goarch) {
+		return util.CliTagError(util.GetMessageWithOneParam(util.MSG_UPDATE_ARCH_UNSUPPORTED_ERROR, goarch))
 	}
-	util.CLIDebug(fmt.Sprintf("Current version: %v, Latest version: %v", util.CliVersion, version))
-	return !util.IsVersionNewer(util.CliVersion, version), nil
+	return nil
+}
+
+func releaseAssetURL(tag, fileName string) string {
+	asset := githubRepoBase()
+	asset.Path = strings.TrimRight(asset.Path, "/") + "/releases/download/" + tag + "/" + fileName
+	return asset.String()
+}
+
+func cleanReleasePath(target *url.URL) (string, error) {
+	if target == nil {
+		return "", errors.New("unexpected release redirect")
+	}
+	raw := target.Path
+	if strings.Contains(raw, "\\") || strings.Contains(raw, "//") || strings.Contains(target.EscapedPath(), "//") {
+		return "", errors.New("unexpected release redirect")
+	}
+	for _, part := range strings.Split(raw, "/") {
+		if part == "." || part == ".." {
+			return "", errors.New("unexpected release redirect")
+		}
+	}
+	return strings.TrimRight(raw, "/"), nil
+}
+
+func allowReleaseRedirect(target *url.URL) error {
+	path, err := cleanReleasePath(target)
+	if err != nil {
+		return err
+	}
+	base := githubRepoBase()
+	if target.User != nil || !strings.EqualFold(target.Scheme, base.Scheme) || target.Port() != base.Port() || !strings.EqualFold(target.Hostname(), base.Hostname()) {
+		return errors.New("unexpected release redirect")
+	}
+	basePath := strings.TrimRight(githubRepoBase().Path, "/")
+	if path != basePath && !strings.HasPrefix(path, basePath+"/") {
+		return errors.New("unexpected release redirect")
+	}
+	return nil
+}
+
+func releaseTagFromURL(target *url.URL) (string, error) {
+	if target == nil || target.RawQuery != "" || target.Fragment != "" {
+		return "", errors.New("invalid latest release tag")
+	}
+	if err := allowReleaseRedirect(target); err != nil {
+		return "", errors.New("invalid latest release tag")
+	}
+	path, err := cleanReleasePath(target)
+	if err != nil {
+		return "", errors.New("invalid latest release tag")
+	}
+	prefix := strings.TrimRight(githubRepoBase().Path, "/") + "/releases/tag/"
+	if !strings.HasPrefix(path, prefix) {
+		return "", errors.New("invalid latest release tag")
+	}
+	tag := strings.TrimPrefix(path, prefix)
+	if strings.Contains(tag, "/") || !releaseTagPattern.MatchString(tag) {
+		return "", errors.New("invalid latest release tag")
+	}
+	return tag, nil
+}
+
+func resolveLatestReleaseTag() (string, error) {
+	latest := githubRepoBase()
+	latest.Path = strings.TrimRight(latest.Path, "/") + "/releases/latest"
+	request, err := http.NewRequest(http.MethodGet, latest.String(), nil)
+	if err != nil {
+		return "", err
+	}
+	request.Header.Set(model.HeaderUserAgent, util.GetUserAgentValue())
+	readTimeout := config.TimeoutMap[config.ReadTimeoutOldParam]
+	connectTimeout := config.TimeoutMap[config.ConnectTimeoutOldParam]
+	client, err := model.BuildHttpClient(readTimeout, connectTimeout)
+	if err != nil {
+		return "", err
+	}
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return allowReleaseRedirect(req.URL)
+	}
+	response, err := client.Do(request)
+	if response != nil && response.Body != nil {
+		response.Body.Close()
+	}
+	if err != nil {
+		return "", err
+	}
+	if response == nil {
+		return "", errors.New("invalid latest release tag")
+	}
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		return "", errors.New(response.Status)
+	}
+	if response.Request == nil {
+		return "", errors.New("invalid latest release tag")
+	}
+	return releaseTagFromURL(response.Request.URL)
 }
 
 func checkUpdateCmdParam(ctx *model.Context) bool {

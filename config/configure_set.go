@@ -230,7 +230,19 @@ func ModifyAndSaveConfiguration(c *configuration, profileName string, paramMap c
 			return err
 		}
 	}
-	return saveConfiguration(c)
+	if err = saveConfiguration(c); err != nil {
+		return err
+	}
+	c.applyLanguage()
+	return nil
+}
+
+// applyLanguage 配置修改成功后立即应用新语言，使本次命令的后续提示使用目标语言
+func (c *configuration) applyLanguage() {
+	if util.IsElemInSlice(c.Language, GetLangList()) {
+		util.SetMessageByLang(c.Language)
+		util.SetLanguageVars(util.MsgLang)
+	}
 }
 
 func (c *configuration) setLangByInputParam(paramMap common.InputParams) {

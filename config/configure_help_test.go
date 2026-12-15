@@ -43,16 +43,16 @@ func TestGetCheckModeList_Intl(t *testing.T) {
 
 func TestFormatPrintOperationHelp(t *testing.T) {
 	FormatPrintOperationHelp(write, util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS), "test", []string{})
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
-		util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS) + "\n\nUsage:\n  test\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + util.NewlineSeparator + util.SpaceStr +
+		util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  test\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
 }
 
 func TestConfigureInitHelp(t *testing.T) {
 	configureInitHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
-		util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure init\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + util.NewlineSeparator + util.SpaceStr +
+		util.GetMessage(util.MSG_CONFIG_INIT_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " configure init\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
 }
@@ -88,7 +88,7 @@ var akSkParams = `
 func TestConfigureSetHelp(t *testing.T) {
 	configureSetHelp(write)
 	setHelpMessage := `
-Params:
+` + util.GetMessage(util.MSG_PARAMS_TIPS) + `
   ` + util.ParamPrefix + CliProfile + `
     optional    string    ` + util.GetMessage(util.MSG_PROFILE_WITH_DEFAULT_USAGE_TIPS) + `
   ` + util.ParamPrefix + CliMode + `
@@ -128,7 +128,7 @@ func TestAddSsoParam(t *testing.T) {
 func TestConfigureListHelp(t *testing.T) {
 	configureListHelp(write)
 	expect := `
-Params:
+` + util.GetMessage(util.MSG_PARAMS_TIPS) + `
   --cli-custom
     optional    bool      ` + util.GetMessageWithOneParam(util.MSG_CUSTOM_PARAM_FLAG_USAGE_TIPS, util.BracketJoined(BoolValueList)) + `
   --cli-output
@@ -163,26 +163,26 @@ func TestConfigureDeleteHelp(t *testing.T) {
 
 func TestConfigureTestHelp(t *testing.T) {
 	configureTestHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
-		util.GetMessage(util.MSG_CONFIG_TEST_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure test\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + util.NewlineSeparator + util.SpaceStr +
+		util.GetMessage(util.MSG_CONFIG_TEST_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " configure test\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
 }
 
 func TestConfigureClearHelp(t *testing.T) {
 	configureClearHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
-		util.GetMessage(util.MSG_CONFIG_CLEAR_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure clear\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + util.NewlineSeparator + util.SpaceStr +
+		util.GetMessage(util.MSG_CONFIG_CLEAR_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " configure clear\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
 }
 
 func TestConfigureSsoHelp(t *testing.T) {
 	configureSsoHelp(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + Description + util.Colon + util.NewlineSeparator + util.SpaceStr +
-		util.GetMessage(util.MSG_CONFIG_SSO_USAGE_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure sso\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + util.NewlineSeparator + util.SpaceStr +
+		util.GetMessage(util.MSG_CONFIG_SSO_USAGE_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " configure sso\n"
 	expectParam := `
-Params:
+` + util.GetMessage(util.MSG_PARAMS_TIPS) + `
   --cli-operate
     optional    string    ` + util.GetMessageWithTwoParam(util.MSG_OPERATE_USAGE_TIPS, util.BracketJoined(OperateValueList), Login) + `
   --cli-skip-secure-verify
@@ -231,10 +231,10 @@ func TestConfigureOperationHelp(t *testing.T) {
 
 func TestConfigureHelp(t *testing.T) {
 	ConfigureHelp(write)
-	assert.Contains(t, write.String(), "Description:\n  "+util.GetMessage(util.MSG_CONFIG_HELP_TIPS))
-	assert.Contains(t, write.String(), "Usage:\n  "+util.CliShortName+" configure <operation> --param1=value1 ...")
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_CONFIG_HELP_TIPS))
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_USAGE_TIPS)+"\n  "+util.CliShortName+" configure <operation> --param1=value1 ...")
 	if !util.IsWindows() {
-		assert.Contains(t, write.String(), "Available Operations:\n  init\n  set\n  list\n  show\n  delete\n  test\n")
+		assert.Contains(t, write.String(), util.GetMessage(util.MSG_AVAILABLE_OPERATIONS_TIPS)+"\n  init\n  set\n  list\n  show\n  delete\n  test\n")
 	}
 	write.Reset()
 }
@@ -242,7 +242,7 @@ func TestConfigureHelp(t *testing.T) {
 func TestShowCliInfo(t *testing.T) {
 	util.SetCliName()
 	ShowCliInfo(write)
-	expect := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n"
+	expect := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(util.OnLineYear) + " Huawei Technologies Co., Ltd.\n\n"
 	assert.Equal(t, expect, write.String())
 	write.Reset()
 }

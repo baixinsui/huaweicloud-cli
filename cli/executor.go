@@ -271,6 +271,12 @@ func ProcessCommand(ctx *model.Context, inputCmd []string) {
 	}
 
 	ctx.Write = os.Stdout
+	// 版本查询参数--version，复用系统命令version的输出逻辑
+	if isVersionRequest(inputCmd) {
+		ctx.Command.Service = model.VersionOperate
+		system.ShowVersion(ctx)
+		return
+	}
 	// 判断是否进入交互式模式
 	if util.IsElemInSliceIgnoreCase(util.ParamPrefix+config.Interactive, inputCmd) {
 		interactiveCommand(ctx.Write)
@@ -326,26 +332,40 @@ func ProcessCommand(ctx *model.Context, inputCmd []string) {
 	processServiceCommand(ctx)
 }
 
-func promptUpdate() {
-	if !util.InteractiveMode && config.IsAlreadyTimeOut() {
-		tempReadTimeout := config.TimeoutMap[config.ReadTimeoutOldParam]
-		tempConnectTimeout := config.TimeoutMap[config.ConnectTimeoutOldParam]
-		// 获取当前最新版本号,设置默认超时时间ReadTimeout1秒,ConnectTimeout1秒
-		config.TimeoutMap[config.ReadTimeoutOldParam] = time.Second
-		config.TimeoutMap[config.ConnectTimeoutOldParam] = time.Second
-		// 获取当前最新版本号，避免失败导致影响客户执行正常命令，不展示期间的debug信息
-		tempDebugMode := util.DebugMode
-		util.DebugMode = false
-		if latestVersion, err := system.GetLatestVersion(); err == nil {
-			if util.IsVersionNewer(util.CliVersion, latestVersion) {
-				util.Warnln(util.GetMessageWithThreeParam(util.MSG_CAN_UPDATE_TIPS, util.CliShortName, util.CliFullName, latestVersion))
-			}
-			config.SaveTimeRecord()
-		}
-		util.DebugMode = tempDebugMode
-		config.TimeoutMap[config.ReadTimeoutOldParam] = tempReadTimeout
-		config.TimeoutMap[config.ConnectTimeoutOldParam] = tempConnectTimeout
+// isVersionRequest 判断首个参数是否为 --version。
+// 仅检查首个参数，避免与业务 API 中同名的 --version 参数冲突；
+// version 子命令仍走原有命令路径，保持 version --help 等行为不变。
+func isVersionRequest(inputCmd []string) bool {
+	if len(inputCmd) < 2 {
+		return false
 	}
+	return strings.EqualFold(inputCmd[1], util.ParamPrefix+util.Version)
+}
+
+const promptReleaseTimeout = 10 * time.Second
+
+var lookupLatestVersion = system.GetLatestVersion
+
+func promptUpdate() {
+	if util.InteractiveMode || !config.IsAlreadyTimeOut() {
+		return
+	}
+	previousRead := config.TimeoutMap[config.ReadTimeoutOldParam]
+	previousConnect := config.TimeoutMap[config.ConnectTimeoutOldParam]
+	config.TimeoutMap[config.ReadTimeoutOldParam] = promptReleaseTimeout
+	config.TimeoutMap[config.ConnectTimeoutOldParam] = promptReleaseTimeout
+	previousDebug := util.DebugMode
+	util.DebugMode = false
+	defer func() {
+		util.DebugMode = previousDebug
+		config.TimeoutMap[config.ReadTimeoutOldParam] = previousRead
+		config.TimeoutMap[config.ConnectTimeoutOldParam] = previousConnect
+	}()
+	if latestVersion, err := lookupLatestVersion(); err == nil && util.IsVersionNewer(util.CliVersion, latestVersion) {
+		util.Warnln(util.GetMessageWithThreeParam(util.MSG_CAN_UPDATE_TIPS, util.CliShortName, util.CliFullName, latestVersion))
+	}
+	// 查询失败也记下时间戳，避免后续每条命令都再等一次超时。
+	config.SaveTimeRecord()
 }
 
 func cmdNeedSendReq(cmd *model.Command) bool {

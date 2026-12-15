@@ -49,7 +49,7 @@ func optionHelp(write io.Writer, flag bool) {
 
 // 构建系统参数
 func getSysParams() []string {
-	return []string{util.Help, util.Debug, util.DryRun, util.Skeleton, config.Interactive, config.CliRegion,
+	return []string{util.Help, util.Version, util.Debug, util.DryRun, util.Skeleton, config.Interactive, config.CliRegion,
 		config.CliEndpoint, config.CliAccessKey, config.CliSecretKey, config.CliXAuthToken,
 		config.CliSecurityToken, config.CliUserName, config.CliPassword, config.CliDomain, config.CliDomainId,
 		config.CliProjectId, config.CliProfile, config.CliMode, config.CliJsonInput, config.CliConnectTimeout,

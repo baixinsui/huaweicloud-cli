@@ -4,6 +4,7 @@ package system
 
 import (
 	"archive/zip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -11,23 +12,31 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"hwcloudcli/model"
 	"hwcloudcli/util"
 )
 
+func releasePlatform(goos string) string {
+	switch goos {
+	case "windows":
+		return "windows"
+	case "darwin":
+		return "darwin"
+	default:
+		return "linux"
+	}
+}
+
 // GetDownloadParam 返回下载包对应的系统类型、文件类型及 Content-Type
 func GetDownloadParam() (systemType, fileType, contentType string) {
-	if util.IsWindows() {
-		systemType = "windows"
+	systemType = releasePlatform(runtime.GOOS)
+	if systemType == "windows" {
 		fileType = "zip"
 		contentType = "application/zip"
 		return
-	}
-	systemType = "linux"
-	if util.IsMacOS() {
-		systemType = "mac"
 	}
 	fileType = "tar.gz"
 	contentType = "application/gzip"
@@ -35,8 +44,8 @@ func GetDownloadParam() (systemType, fileType, contentType string) {
 }
 
 // SendRequestToRemoteRepo 发送请求到远程仓库并返回响应体
-func SendRequestToRemoteRepo(url string, contentType string) ([]byte, error) {
-	request, err := http.NewRequest(util.GetMethod, url, nil)
+func SendRequestToRemoteRepo(ctx context.Context, url string, contentType string) ([]byte, error) {
+	request, err := http.NewRequestWithContext(ctx, util.GetMethod, url, nil)
 	if err != nil {
 		return nil, util.CliTagError(err)
 	}
@@ -87,8 +96,8 @@ func copyFile(rsReader io.Reader, tgPath string, copySize int64, perm os.FileMod
 }
 
 // GetShaValue 获取对应的sha256文件用于校验包完整性
-func GetShaValue(url, contentType string) (string, error) {
-	body, err := SendRequestToRemoteRepo(url, contentType)
+func GetShaValue(ctx context.Context, url, contentType string) (string, error) {
+	body, err := SendRequestToRemoteRepo(ctx, url, contentType)
 	if err != nil {
 		return util.NullString, err
 	}

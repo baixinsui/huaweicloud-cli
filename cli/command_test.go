@@ -85,13 +85,13 @@ func buildCommandForTest() (*model.Command, error) {
 
 func TestPrintServiceUsage(t *testing.T) {
 	printServiceUsage("HWCloudCliTest", write)
-	assert.Equal(t, "Usage:\n  "+util.CliShortName+" HWCloudCliTest <operation> --param1=value1 --param2=value2 ...\n\n", write.String())
+	assert.Equal(t, util.GetMessage(util.MSG_USAGE_TIPS)+"\n  "+util.CliShortName+" HWCloudCliTest <operation> --param1=value1 --param2=value2 ...\n\n", write.String())
 	write.Reset()
 }
 
 func TestPrintServiceInfo(t *testing.T) {
 	printServiceInfo("HWCloudCliTest", write)
-	assert.Equal(t, "Service:\n  HWCloudCliTest\n\n", write.String())
+	assert.Equal(t, util.GetMessage(util.MSG_SERVICE_TIPS)+"\n  HWCloudCliTest\n\n", write.String())
 	write.Reset()
 }
 
@@ -228,13 +228,13 @@ func TestGetParamDescription(t *testing.T) {
 func TestPrintOperationDescription(t *testing.T) {
 	describe := "用户自定义键值对\n 格式为 --param1=value1 --param2=value2 ..."
 	printOperationDescription(describe, write)
-	assert.Equal(t, "Description:\n  用户自定义键值对\n   格式为 --param1=value1 --param2=value2 ...\n", write.String())
+	assert.Equal(t, util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  用户自定义键值对\n   格式为 --param1=value1 --param2=value2 ...\n", write.String())
 	write.Reset()
 }
 
 func TestPrintOperationMethod(t *testing.T) {
 	printOperationMethod("GET", write)
-	assert.Equal(t, "Method:\n  GET\n\n", write.String())
+	assert.Equal(t, util.GetMessage(util.MSG_METHOD_TIPS)+"\n  GET\n\n", write.String())
 	write.Reset()
 }
 
@@ -253,7 +253,7 @@ func TestPrintOperationParams(t *testing.T) {
 			Minimum: math.MinInt64, Maximum: math.MaxInt64}}
 
 	printOperationParams(ctx.Command, write)
-	except := `Params:
+	except := util.GetMessage(util.MSG_PARAMS_TIPS) + `
   --cli-region
     required	string	` + util.GetMessage(util.MSG_REGION_ID_TIPS) + `
   --availability_zone
@@ -307,4 +307,76 @@ func TestRemoveDupServiceSuggest(t *testing.T) {
 	serviceCmd = append(serviceCmd, model.ServiceDefinition{Service: prompt.Suggest{Text: "vpc"}})
 	result = removeDupServiceSuggest(serviceCmd)
 	assert.Equal(t, expectedResult, result)
+}
+
+func TestPrintHelpTitleInChinese(t *testing.T) {
+	oldLang := util.MsgLang
+	util.MsgLang = util.LangCn
+	defer func() { util.MsgLang = oldLang }()
+
+	printServiceUsage("VPC", write)
+	assert.Contains(t, write.String(), "用法:")
+	write.Reset()
+
+	printServiceInfo("VPC", write)
+	assert.Contains(t, write.String(), "服务:")
+	write.Reset()
+
+	printOperationDescription("test description", write)
+	assert.Contains(t, write.String(), "描述:")
+	write.Reset()
+
+	printOperationMethod("GET", write)
+	assert.Contains(t, write.String(), "请求方式:")
+	write.Reset()
+
+	ctx, err := prepareContextForTest(nil)
+	assert.Nil(t, err)
+	if err != nil {
+		return
+	}
+	ctx.Command.Service = "HWCloudCliTest"
+	ctx.Command.ServiceCategory = "Test"
+	ctx.Command.Params = []common.InnerParam{
+		{Name: []string{"limit"}, Position: model.ParamPositionBody, ParamType: string(model.BooleanType), Usage: "这是limit参数",
+			Minimum: math.MinInt64, Maximum: math.MaxInt64}}
+	printOperationParams(ctx.Command, write)
+	assert.Contains(t, write.String(), "参数:")
+	write.Reset()
+}
+
+func TestPrintHelpTitleInEnglish(t *testing.T) {
+	oldLang := util.MsgLang
+	util.MsgLang = util.LangEn
+	defer func() { util.MsgLang = oldLang }()
+
+	printServiceUsage("VPC", write)
+	assert.Contains(t, write.String(), "Usage:")
+	write.Reset()
+
+	printServiceInfo("VPC", write)
+	assert.Contains(t, write.String(), "Service:")
+	write.Reset()
+
+	printOperationDescription("test description", write)
+	assert.Contains(t, write.String(), "Description:")
+	write.Reset()
+
+	printOperationMethod("GET", write)
+	assert.Contains(t, write.String(), "Method:")
+	write.Reset()
+
+	ctx, err := prepareContextForTest(nil)
+	assert.Nil(t, err)
+	if err != nil {
+		return
+	}
+	ctx.Command.Service = "HWCloudCliTest"
+	ctx.Command.ServiceCategory = "Test"
+	ctx.Command.Params = []common.InnerParam{
+		{Name: []string{"limit"}, Position: model.ParamPositionBody, ParamType: string(model.BooleanType), Usage: "limit usage",
+			Minimum: math.MinInt64, Maximum: math.MaxInt64}}
+	printOperationParams(ctx.Command, write)
+	assert.Contains(t, write.String(), "Params:")
+	write.Reset()
 }

@@ -3,6 +3,7 @@ package system
 
 import (
 	"archive/zip"
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,6 +12,13 @@ import (
 
 	"hwcloudcli/util"
 )
+
+func TestReleasePlatform(t *testing.T) {
+	assert.Equal(t, "darwin", releasePlatform("darwin"))
+	assert.Equal(t, "windows", releasePlatform("windows"))
+	assert.Equal(t, "linux", releasePlatform("linux"))
+	assert.Equal(t, "linux", releasePlatform("freebsd"))
+}
 
 func TestGetDownloadParam(t *testing.T) {
 	systemType, fileType, contentType := GetDownloadParam()
@@ -22,7 +30,7 @@ func TestGetDownloadParam(t *testing.T) {
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	} else if util.IsMacOS() {
-		assert.Equal(t, "mac", systemType)
+		assert.Equal(t, "darwin", systemType)
 	} else {
 		assert.Equal(t, "linux", systemType)
 	}
@@ -168,12 +176,12 @@ func TestSetDependencyRequestUrl(t *testing.T) {
 }
 
 func TestSendRequestToRemoteRepo_InvalidUrl(t *testing.T) {
-	_, err := SendRequestToRemoteRepo("http://", "application/json")
+	_, err := SendRequestToRemoteRepo(context.Background(), "http://", "application/json")
 	assert.NotNil(t, err)
 }
 
 func TestGetShaValue_InvalidUrl(t *testing.T) {
-	_, err := GetShaValue("http://invalid.test.example.com", "application/json")
+	_, err := GetShaValue(context.Background(), "http://invalid.test.example.com", "application/json")
 	assert.NotNil(t, err)
 }
 
@@ -252,7 +260,7 @@ func TestGetDownloadParam_PlatformSpecific(t *testing.T) {
 		assert.Equal(t, "zip", fileType)
 		assert.Equal(t, "application/zip", contentType)
 	} else {
-		assert.Contains(t, []string{"linux", "mac"}, systemType)
+		assert.Contains(t, []string{"linux", "darwin"}, systemType)
 		assert.Equal(t, "tar.gz", fileType)
 		assert.Equal(t, "application/gzip", contentType)
 	}

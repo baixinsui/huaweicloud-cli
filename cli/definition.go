@@ -32,7 +32,7 @@ var (
 
 var (
 	reqAuthHeader        = []string{config.XAuthTokenOldParam, util.HeaderAuth, util.HeaderSecurityToken}
-	commonOptionsForHelp = []string{util.Help, util.Debug, config.Interactive}
+	commonOptionsForHelp = []string{util.Help, util.Version, util.Debug, config.Interactive}
 	// 需匿名处理的参数
 	anonymousParams = []string{config.CliXAuthToken, config.CliPassword, config.CliAccessKey,
 		config.CliSecretKey, config.CliSecurityToken}

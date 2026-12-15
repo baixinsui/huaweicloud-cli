@@ -8,13 +8,14 @@ package util
 import (
 	"errors"
 	"fmt"
-	"github.com/fatih/color"
-	"golang.org/x/sys/windows"
 	"io"
 	"os"
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/fatih/color"
+	"golang.org/x/sys/windows"
 )
 
 const (
@@ -147,14 +148,14 @@ func colorsToWinAttr(colors []color.Attribute) uint16 {
 }
 
 // 按已有属性输出文字
-func winInternalPrint(str string, attribute uint16, newline bool) {
+func winInternalPrint(w io.Writer, str string, attribute uint16, newline bool) {
 	if setConsoleTextAttr(attribute) == nil {
 		defer setConsoleTextAttr(winInitAttribute)
 	}
 	if newline {
-		_, _ = fmt.Fprintln(output, str)
+		_, _ = fmt.Fprintln(w, str)
 	} else {
-		_, _ = fmt.Fprint(output, str)
+		_, _ = fmt.Fprint(w, str)
 	}
 }
 
@@ -181,41 +182,41 @@ func formatArgsForPrintln(args ...interface{}) string {
 	}
 }
 
-func doPrintln(colors []color.Attribute, args ...interface{}) {
+func doPrintln(w io.Writer, colors []color.Attribute, args ...interface{}) {
 	str := formatArgsForPrintln(args...)
 	if supportColor {
-		_, _ = fmt.Fprintln(output, renderString(colors2code(colors), str))
+		_, _ = fmt.Fprintln(w, renderString(colors2code(colors), str))
 	} else {
-		winPrintln(str, colors...)
+		winPrintln(w, str, colors...)
 	}
 }
 
-func doPrint(colors []color.Attribute, args ...interface{}) {
+func doPrint(w io.Writer, colors []color.Attribute, args ...interface{}) {
 	str := fmt.Sprint(args...)
 	if supportColor {
-		_, _ = fmt.Fprint(output, renderString(colors2code(colors), str))
+		_, _ = fmt.Fprint(w, renderString(colors2code(colors), str))
 	} else {
-		winPrint(str, colors...)
+		winPrint(w, str, colors...)
 	}
 }
 
-func doPrintf(colors []color.Attribute, format string, args ...interface{}) {
+func doPrintf(w io.Writer, colors []color.Attribute, format string, args ...interface{}) {
 	str := fmt.Sprintf(format, args...)
 	if supportColor {
-		_, _ = fmt.Fprint(output, renderString(colors2code(colors), str))
+		_, _ = fmt.Fprint(w, renderString(colors2code(colors), str))
 	} else {
-		winPrint(str, colors...)
+		winPrint(w, str, colors...)
 	}
 }
 
 // 在Windows环境执行带色彩输出的Println方法
-func winPrintln(str string, colors ...color.Attribute) {
-	winInternalPrint(str, colorsToWinAttr(colors), true)
+func winPrintln(w io.Writer, str string, colors ...color.Attribute) {
+	winInternalPrint(w, str, colorsToWinAttr(colors), true)
 }
 
 // 在Windows环境执行带色彩输出的print方法
-func winPrint(str string, colors ...color.Attribute) {
-	winInternalPrint(str, colorsToWinAttr(colors), false)
+func winPrint(w io.Writer, str string, colors ...color.Attribute) {
+	winInternalPrint(w, str, colorsToWinAttr(colors), false)
 }
 
 // 根据格式code渲染字符串str
@@ -249,52 +250,52 @@ func getInitAttribute(file *os.File) uint16 {
 
 // 以Error style在Windows系统打印信息
 func errorln(a interface{}) {
-	doPrintln(errorAttribute, a)
+	doPrintln(output, errorAttribute, a)
 }
 
 // 以Info style在Windows系统打印信息
 func infoln(a ...interface{}) {
-	doPrintln(infoAttribute, a...)
+	doPrintln(output, infoAttribute, a...)
 }
 
 // 以Info style在Windows系统打印信息,不换行
 func infoWithOutLineWrap(a ...interface{}) {
-	doPrint(infoAttribute, a...)
+	doPrint(output, infoAttribute, a...)
 }
 
 // 以Warn style在Windows系统打印信息
 func warnln(a ...interface{}) {
-	doPrintln(warnAttribute, a...)
+	doPrintln(warnOutput, warnAttribute, a...)
 }
 
 // 以特定格式在Windows系统输出Warn信息
 func warnPrintf(format string, a ...interface{}) {
-	doPrintf(warnAttribute, format, a...)
+	doPrintf(warnOutput, warnAttribute, format, a...)
 }
 
 // 以Warn style在Windows系统打印信息,不换行
 func warnWithOutLineWrap(a ...interface{}) {
-	doPrint(warnAttribute, a...)
+	doPrint(warnOutput, warnAttribute, a...)
 }
 
 // 以Question style在Windows系统打印信息,不换行
 func questionWithOutLineWrap(a ...interface{}) {
-	doPrint(questionAttribute, a...)
+	doPrint(output, questionAttribute, a...)
 }
 
 // 以Confirmation style在Windows系统打印信息,不换行
 func confirmationWithOutLineWrap(a ...interface{}) {
-	doPrint(confirmationAttribute, a...)
+	doPrint(output, confirmationAttribute, a...)
 }
 
 // 以Note style在Windows系统打印信息
 func noteln(a ...interface{}) {
-	doPrintln(noteAttribute, a...)
+	doPrintln(output, noteAttribute, a...)
 }
 
 // 以Note style在Windows系统打印信息,不换行
 func noteWithOutLineWrap(_ io.Writer, a ...interface{}) {
-	doPrint(noteAttribute, a...)
+	doPrint(output, noteAttribute, a...)
 }
 
 // 以流的形式在Windows系统打印Note信息

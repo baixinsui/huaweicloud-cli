@@ -92,18 +92,13 @@ const (
 	ClearOperation           = "clear"
 	SsoOperation             = "sso"
 	DownloadOperation        = "download"
-	Description              = "Description"
-	Params                   = "Params"
-	Usage                    = "Usage"
-	AvailableOperation       = "Available Operations"
 	On                       = "on"
 	Off                      = "off"
 	Login                    = "login"
 	Logout                   = "logout"
 	projectIdRegexp          = "^[a-zA-Z0-9]{32}$"
 	domainIdRegexp           = "^[a-zA-Z0-9]{16,32}$"
-	Method                   = "Method"
-	trademark                = "%s (v%s) - %s"
+	trademark                = "%s (%s) - %s"
 	expiresAt                = "expires_at"
 	IndexInitValue           = -1
 	DefaultReadTimeout       = 10
@@ -119,21 +114,22 @@ const (
 )
 
 var (
-	IsGlobalService          = false
-	CompleteCmd              = []string{On, Off}
-	TemplateCmd              = []string{ListOperation, DownloadOperation}
-	LogCmd                   = []string{SetOperation, ShowOperation}
-	OutputFormatParams       = []string{OutputRowsOldParam, OutputColsOldParam, OutputNumOldParam, JsonFilterOldParam, CliOutput, util.CliQuery}
-	IntTypeParams            = []string{CliReadTimeout, CliConnectTimeout, CliRetryCount, MaxFileSize, MaxFileNum, RetentionPeriod}
-	BoolTypeParams           = []string{CliCustom, CliSkipSecureVerify, CliAgreePrivacyStatement, CliWarning}
-	BoolValueList            = []string{util.TrueStr, util.FalseStr}
-	DelegatingAuthentication = []string{CliAgDomainId, CliAgDomainName, CliAgName}
-	AgAuthentication         = []string{CliAgDomainId, CliAgDomainName, CliAgName, CliSourceProfile}
-	AkSkAuthentication       = []string{AccessKeyOldParam, SecretKeyOldParam, SecurityTokenOldParam}
-	AccountAuthentication    = []string{UserNameOldParam, PasswordOldParam, DomainOldParam}
-	TokenAuthentication      = []string{XAuthTokenOldParam}
-	SsoAuthentication        = []string{CliSsoStartUrl, CliSsoRegion, CliSsoAccountName, CliSsoPermissionSetName}
-	OperateValueList         = []string{Login, Logout}
+	IsGlobalService           = false
+	CompleteCmd               = []string{On, Off}
+	TemplateCmd               = []string{ListOperation, DownloadOperation}
+	LogCmd                    = []string{SetOperation, ShowOperation}
+	OutputFormatParams        = []string{OutputRowsOldParam, OutputColsOldParam, OutputNumOldParam, JsonFilterOldParam, CliOutput, util.CliQuery}
+	IntTypeParams             = []string{CliReadTimeout, CliConnectTimeout, CliRetryCount, MaxFileSize, MaxFileNum, RetentionPeriod}
+	BoolTypeParams            = []string{CliCustom, CliSkipSecureVerify, CliAgreePrivacyStatement, CliWarning}
+	BoolValueList             = []string{util.TrueStr, util.FalseStr}
+	DelegatingAuthentication  = []string{CliAgDomainId, CliAgDomainName, CliAgName}
+	AgAuthentication          = []string{CliAgDomainId, CliAgDomainName, CliAgName, CliSourceProfile}
+	AkSkAuthentication        = []string{AccessKeyOldParam, SecretKeyOldParam, SecurityTokenOldParam}
+	AccountAuthentication     = []string{UserNameOldParam, PasswordOldParam, DomainOldParam}
+	TokenAuthentication       = []string{XAuthTokenOldParam}
+	SsoAuthentication         = []string{CliSsoStartUrl, CliSsoRegion, CliSsoAccountName, CliSsoPermissionSetName}
+	OperateValueList          = []string{Login, Logout}
+	legacyEncryptedLoadWarned = false // 用于标记同一个进程中是否已经提示过“识别到旧版本加密配置”的警告。
 )
 
 var (

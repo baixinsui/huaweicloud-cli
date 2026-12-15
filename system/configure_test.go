@@ -4,9 +4,7 @@ package system
 import (
 	"bytes"
 	"fmt"
-	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -71,14 +69,13 @@ func TestDoConfigureCmd(t *testing.T) {
 }
 
 var DoConfigureCmdExpect = `
-
-Description:
+` + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + `
   ` + util.GetMessage(util.MSG_CONFIG_SHOW_USAGE_TIPS) + `
 
-Usage:
+` + util.GetMessage(util.MSG_USAGE_TIPS) + `
   ` + util.CliShortName + ` configure show [--cli-profile=profileName --cli-output=table --cli-query=[name,mode,accessKeyId,secretAccessKey]]
 
-Params:
+` + util.GetMessage(util.MSG_PARAMS_TIPS) + `
   --cli-profile
     optional    string    ` + util.GetMessage(util.MSG_PROFILE_WITH_DEFAULT_USAGE_TIPS) + `
   --cli-custom
@@ -96,7 +93,7 @@ func TestDoConfigureCmdHelp(t *testing.T) {
 	ctx.Write = write
 	ctx.Command.Service = model.ConfigureOperate
 	DoConfigureCmd(ctx)
-	expect := util.GetMessage(util.MSG_CONFIG_HELP_TIPS) + "\n\nUsage:\n  " + util.CliShortName + " configure <operation> --param1=value1 ..."
+	expect := util.GetMessage(util.MSG_CONFIG_HELP_TIPS) + "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " configure <operation> --param1=value1 ..."
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), expect)
 	ctx.Write.(*bytes.Buffer).Reset()
 
@@ -114,7 +111,7 @@ func TestDoConfigureCmdHelp(t *testing.T) {
 	ctx.Command.Operation = "show"
 	ctx.Command.SetHelp(true)
 	DoConfigureCmd(ctx)
-	copyright := util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
+	copyright := util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + util.CopyrightOriginYear + " Huawei Technologies Co., Ltd."
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), copyright)
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), DoConfigureCmdExpect)
 	ctx.Write.(*bytes.Buffer).Reset()

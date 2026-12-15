@@ -1009,8 +1009,8 @@ func TestCreateConfiguration(t *testing.T) {
 	assert.Equal(t, exceptConfiguration, c)
 }
 
-// TestGetLocalConfigurationV1LegacyEncrypted 验证 GetLocalConfiguration 加载V1最初加密配置时设置 LegacyEncrypted 内存标记
-func TestGetLocalConfigurationV1LegacyEncrypted(t *testing.T) {
+// TestGetLocalConfigurationLegacyEncrypted 验证 GetLocalConfiguration 加载 KooCLI 加密配置时设置的 LegacyEncrypted 内存标记
+func TestGetLocalConfigurationLegacyEncrypted(t *testing.T) {
 	util.RemovePath(common.ConfigPath)
 	mkdirErr := os.MkdirAll(filepath.Dir(common.ConfigPath), 0700)
 	assert.Nil(t, mkdirErr)
@@ -1048,6 +1048,24 @@ func TestGetLocalConfigurationV1LegacyEncrypted(t *testing.T) {
 	}
 	assert.True(t, conf.LegacyEncrypted)
 	assert.True(t, conf.Configuration.IsLegacyEncrypted())
+
+	originalWarned := legacyEncryptedLoadWarned
+	originalWarnMode := util.WarnMode
+	buf := &bytes.Buffer{}
+	restoreWarnOutput := util.SetWarnOutput(buf)
+	defer func() {
+		legacyEncryptedLoadWarned = originalWarned
+		util.WarnMode = originalWarnMode
+		restoreWarnOutput()
+	}()
+	// 把已提示标记置回 false 并打开警告，连续两次加载应只打印一次警告信息。
+	legacyEncryptedLoadWarned = false
+	util.WarnMode = true
+	conf.GetLocalConfiguration()
+	conf.GetLocalConfiguration()
+	warnMsg := util.GetMessageWithTwoParam(util.MSG_CONFIG_LEGACY_ENCRYPTED_LOAD_TIPS, util.CliShortName, util.CliShortName)
+	assert.Equal(t, 1, bytes.Count(buf.Bytes(), []byte(warnMsg)))
+
 	util.RemovePath(common.ConfigPath)
 }
 

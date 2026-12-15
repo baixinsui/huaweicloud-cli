@@ -4,9 +4,7 @@ package cli
 import (
 	"bytes"
 	"math"
-	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -83,12 +81,13 @@ func TestDisplayAvailableServices(t *testing.T) {
 
 func TestGetSysParams(t *testing.T) {
 	params := getSysParams()
-	assert.Equal(t, 33, len(params))
+	assert.Equal(t, 34, len(params))
 	assert.Contains(t, params, "cli-username")
 	assert.Contains(t, params, "cli-x-project-id")
+	assert.Contains(t, params, util.Version)
 
 	params = getSysParams()
-	assert.Equal(t, 33, len(params))
+	assert.Equal(t, 34, len(params))
 	assert.Contains(t, params, "cli-username")
 	assert.Contains(t, params, "cli-x-project-id")
 }
@@ -110,7 +109,9 @@ func TestSystemHelp(t *testing.T) {
 	assert.Contains(t, write.String(), util.CliShortName+" [options] <service> <operation> [--param1=paramValue1 --param2=paramValue2  ...]")
 	assert.Contains(t, write.String(), util.CliShortName+" ECS NovaListServers --cli-region=xxx")
 	assert.Contains(t, write.String(), "VPC")
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_VERSION_USAGE_TIPS))
 	if !util.IsWindows() {
+		assert.Contains(t, write.String(), util.ParamPrefix+util.Version)
 		assert.Contains(t, write.String(), "configure | update | version | auto-complete | log | template")
 		assert.Contains(t, write.String(), util.GetMessageWithThreeParam(util.MSG_CLI_HELP_TIPS, util.CliShortName, util.CliFullName, util.CliShortName))
 		assert.Contains(t, write.String(), util.GetMessageWithOneParam(util.MSG_GET_MORE_INFORMATION_TIPS, util.GetSupportUrl(util.HomeSupport)))
@@ -121,6 +122,10 @@ func TestSystemHelp(t *testing.T) {
 	SystemHelp(ctx)
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "ECS")
 	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), "VPC")
+	assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.GetMessage(util.MSG_VERSION_USAGE_TIPS))
+	if !util.IsWindows() {
+		assert.Contains(t, ctx.Write.(*bytes.Buffer).String(), util.ParamPrefix+util.Version)
+	}
 	ctx.Write.(*bytes.Buffer).Reset()
 }
 
@@ -340,7 +345,7 @@ func TestAssociationService(t *testing.T) {
 }
 
 func TestCommandPrintHelpInfo(t *testing.T) {
-	year := strconv.Itoa(time.Now().Year())
+	year := util.CopyrightOriginYear
 	ctx, err := prepareContextForTest(nil)
 	assert.Nil(t, err)
 	if err != nil {
@@ -352,8 +357,9 @@ func TestCommandPrintHelpInfo(t *testing.T) {
 
 	ctx.Command.Service = "testNotExistService"
 	printHelpInfo(ctx.Command, write)
-	assert.Contains(t, write.String(), "\n"+util.CliFullName+" (v"+util.CliVersion+") - Copyright (c) "+year+" Huawei Technologies Co., Ltd.")
-	assert.Contains(t, write.String(), "\n\nUsage:\n  hcloud testNotExistService <operation> "+
-		"--param1=value1 --param2=value2 ...\n\nService:\n  testNotExistService\n\n")
+	assert.Contains(t, write.String(), "\n"+util.CliFullName+" ("+util.CliVersion+") - Copyright (c) "+year+" Huawei Technologies Co., Ltd.")
+	expect := "\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " testNotExistService <operation> " +
+		"--param1=value1 --param2=value2 ...\n\n" + util.GetMessage(util.MSG_SERVICE_TIPS) + "\n  testNotExistService\n\n"
+	assert.Contains(t, write.String(), expect)
 	write.Reset()
 }

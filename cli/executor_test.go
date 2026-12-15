@@ -4,6 +4,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -277,6 +279,68 @@ func TestIsDryRun(t *testing.T) {
 	assert.False(t, result)
 }
 
+func writePromptRecord(t *testing.T, when time.Time) {
+	t.Helper()
+	record := config.TimeRecordFile{PromptUpdate: when}
+	body, err := json.Marshal(record)
+	assert.Nil(t, err)
+	err = os.WriteFile(filepath.Join(common.RootPath, common.TimeRecordFile), body, 0600)
+	assert.Nil(t, err)
+}
+
+func TestPromptUpdateBranches(t *testing.T) {
+	previousLookup := lookupLatestVersion
+	previousInteractive := util.InteractiveMode
+	previousWarn := util.WarnMode
+	previousRead := config.TimeoutMap[config.ReadTimeoutOldParam]
+	previousConnect := config.TimeoutMap[config.ConnectTimeoutOldParam]
+	t.Cleanup(func() {
+		lookupLatestVersion = previousLookup
+		util.InteractiveMode = previousInteractive
+		util.WarnMode = previousWarn
+		config.TimeoutMap[config.ReadTimeoutOldParam] = previousRead
+		config.TimeoutMap[config.ConnectTimeoutOldParam] = previousConnect
+		config.SaveTimeRecord()
+	})
+	util.InteractiveMode = false
+	util.WarnMode = true
+	config.TimeoutMap[config.ReadTimeoutOldParam] = 3 * time.Second
+	config.TimeoutMap[config.ConnectTimeoutOldParam] = 4 * time.Second
+	warnBuf := &bytes.Buffer{}
+	restoreWarn := util.SetWarnOutput(warnBuf)
+	t.Cleanup(restoreWarn)
+
+	writePromptRecord(t, time.Now())
+	lookupLatestVersion = func() (string, error) {
+		t.Fatal("fresh record should not query the latest version")
+		return "", nil
+	}
+	promptUpdate()
+
+	util.InteractiveMode = true
+	writePromptRecord(t, time.Time{})
+	promptUpdate()
+	util.InteractiveMode = false
+
+	lookupLatestVersion = func() (string, error) { return "", errors.New("offline") }
+	writePromptRecord(t, time.Time{})
+	promptUpdate()
+	assert.False(t, config.IsAlreadyTimeOut())
+	assert.Equal(t, 3*time.Second, config.TimeoutMap[config.ReadTimeoutOldParam])
+	assert.Equal(t, 4*time.Second, config.TimeoutMap[config.ConnectTimeoutOldParam])
+	assert.Empty(t, warnBuf.String())
+
+	lookupLatestVersion = func() (string, error) { return util.CliVersion, nil }
+	writePromptRecord(t, time.Time{})
+	promptUpdate()
+	assert.Empty(t, warnBuf.String())
+
+	lookupLatestVersion = func() (string, error) { return "v9.9.9", nil }
+	writePromptRecord(t, time.Time{})
+	promptUpdate()
+	assert.Contains(t, warnBuf.String(), "v9.9.9")
+}
+
 func TestPromptUpdate(t *testing.T) {
 	if os.Getenv("Depository") == "" {
 		t.Skip("skip: requires Depository env (CLI release OBS path)")
@@ -490,4 +554,28 @@ func TestGetResponseBodyStr_CloseError(t *testing.T) {
 
 	// Verify body was replaced with NopCloser
 	assert.NotNil(t, rsp.Body)
+}
+
+func TestIsVersionRequest(t *testing.T) {
+	assert.False(t, isVersionRequest([]string{util.CliShortName, util.Version}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, util.Version, "--help"}))
+	assert.True(t, isVersionRequest([]string{util.CliShortName, "--version"}))
+	assert.True(t, isVersionRequest([]string{util.CliShortName, "--Version"}))
+	assert.True(t, isVersionRequest([]string{util.CliShortName, "--VERSION"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "-v"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "-version"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "versionx"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "ECS", "NovaListServers", "--version"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "ECS", "-v2"}))
+	assert.False(t, isVersionRequest([]string{util.CliShortName, "--version=1"}))
+}
+
+func TestProcessCommandVersionFlag(t *testing.T) {
+	for _, arg := range []string{"--version"} {
+		ctx := model.NewContext()
+		ctx.Command = model.NewCommand()
+		ProcessCommand(ctx, []string{util.CliShortName, arg})
+		assert.Equal(t, model.VersionOperate, ctx.Command.Service)
+	}
 }

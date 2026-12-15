@@ -10,7 +10,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License"></a>
 </p>
 
-> 本项目为华为云命令行工具服务 [KooCLI](https://support.huaweicloud.com/hcli/index.html) 的开源版本，支持除 OBS 服务操作外的全部功能；因配置文件格式不同，迁移时请参考[从 KooCLI 迁移配置](./docs/migration.md)。<br>
+> 本项目为华为云命令行工具服务 [KooCLI](https://support.huaweicloud.com/hcli/index.html) 的开源版本，支持除 OBS 服务操作外的全部功能；因配置文件格式不同，迁移时请参考[从 KooCLI 迁移配置](./docs/zh-cn/migration.md)。<br>
 > 华为云CLI 通过调用云服务开放的 API 执行操作，使用前请确认账号已开通目标服务并具备相应权限。<br>
 > 凭据以明文存储于本地配置文件，建议使用临时凭据（临时 AK/SK + Security Token），避免长期 AccessKey 带来的安全风险。
 
@@ -22,10 +22,23 @@
 
 ```bash
 # 管理员用户执行
-curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install.sh | bash -s -- -y
+curl -fsSL https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install.sh | bash
 ```
 
-> 安装脚本自动检测系统架构（x86_64 / aarch64），默认安装到 `/usr/local/bin/`。
+上述安装脚本如果执行成功会打印以下内容表示 华为云CLI 安装完成：
+
+```bash
+==> Resolving latest release
+==> Installing Huawei Cloud CLI 1.0.0 (linux/amd64)
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-linux-amd64.tar.gz
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-linux-amd64.tar.gz.sha256
+==> Verifying checksum
+==> Extracting huaweicloud-cli-1.0.0-linux-amd64.tar.gz
+==> sudo is required to write to /usr/local/bin
+==> Installing hcloud to /usr/local/bin/hcloud
+==> Replacing the existing hcloud executable
+==> Successfully installed Huawei Cloud CLI 1.0.0 to /usr/local/bin/hcloud
+```
 
 **Windows：**
 
@@ -37,31 +50,42 @@ irm https://raw.githubusercontent.com/huaweicloud/huaweicloud-cli/master/install
 上述安装脚本如果执行成功会打印以下内容表示 华为云CLI 安装完成：
 
 ```bash
-==> Installing HWCloudCLI 1.2.0 (linux/amd64)
-==> Downloading https://github.com/.../hcloud-linux-amd64-1.2.0.tar.gz
-==> Downloading https://github.com/.../SHA256SUMS
+==> Resolving latest release
+==> Installing Huawei Cloud CLI 1.0.0 (windows/amd64)
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-windows-amd64.zip
+==> Downloading https://github.com/huaweicloud/huaweicloud-cli/releases/download/v1.0.0/huaweicloud-cli-1.0.0-windows-amd64.zip.sha256
 ==> Verifying checksum
-==> Extracting hcloud-linux-amd64-1.2.0.tar.gz
-==> Installing hcloud to /usr/local/bin/hcloud
-==> Successfully installed HWCloudCLI 1.2.0 to /usr/local/bin/hcloud
+==> Extracting huaweicloud-cli-1.0.0-windows-amd64.zip
+==> Installing hcloud.exe to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
+==> Replacing the existing hcloud.exe executable
+==> Successfully installed Huawei Cloud CLI 1.0.0 to C:\Users\Administrator\AppData\Local\hcloud\hcloud.exe
+==> Added C:\Users\Administrator\AppData\Local\hcloud to the User PATH.
 ```
 
-**手动下载：** [官方下载页面](https://support.huaweicloud.com/qs-hcli/hcli_02_003.html)（提供各平台安装包）
+> 以上所有安装脚本自动检测系统架构（x86_64 / aarch64），本地的安装路径分别是：<br>
+> Linux/MacOS：`/usr/local/bin/`<br>
+> Windows：`%LOCALAPPDATA%\hcloud\` (可用 HCLOUD_INSTALL_DIR 环境变量自定义路径）
+
+**手动下载：** [官方下载页面](https://github.com/huaweicloud/huaweicloud-cli/releases)（提供各平台安装包）
 
 **验证安装：**
 
 安装完成后，执行以下命令查看版本信息以确认安装成功：
 
 ```bash
-hcloud version
-当前华为云命令行工具版本: x.xx.xx
+hcloud --version
+Current Huawei Cloud CLI version: 1.0.0
 ```
 
 **升级到最新版本：**
 
 ```bash
 hcloud update
-The current version x.xx.xx is the latest.
+Huawei Cloud CLI will be upgraded to the latest version. Continue? (y/N): y
+Downloading upgrade package 100% (23.5MB/23.5MB)
+Checking upgrade package 100% (23.5MB/23.5MB)
+Upgrade successful.
+Current Huawei Cloud CLI version: 1.1.0
 ```
 
 ---

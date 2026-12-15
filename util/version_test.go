@@ -68,6 +68,12 @@ func TestIsVersionNewer(t *testing.T) {
 		{name: "dictionary trap - 9 vs 10", current: "1.9.0", latest: "1.10.0", expected: true},
 		{name: "dictionary trap - 9 vs 10 reversed", current: "1.10.0", latest: "1.9.0", expected: false},
 		{name: "real world example", current: "7.3.9", latest: "7.3.12", expected: true},
+		{name: "release tag prefix is newer than dev version", current: "0.1", latest: "v1.0.0", expected: true},
+		{name: "release tag matches numeric version", current: "v1.0.0", latest: "1.0.0", expected: false},
+		{name: "numeric version matches release tag", current: "1.0.0", latest: "v1.0.0", expected: false},
+		{name: "same release tag", current: "v1.0.0", latest: "v1.0.0", expected: false},
+		{name: "newer release tag", current: "v1.2.3", latest: "v1.2.4", expected: true},
+		{name: "release tag dictionary trap", current: "v1.10.0", latest: "v1.9.0", expected: false},
 	}
 
 	for _, tt := range tests {

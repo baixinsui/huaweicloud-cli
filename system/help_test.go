@@ -8,13 +8,12 @@ import (
 	"hwcloudcli/util"
 	"strconv"
 	"testing"
-	"time"
 )
 
 func TestUpdateOperationHelp(t *testing.T) {
 	updateOperationHelp(write)
 	result := write.String()
-	assert.Contains(t, result, "Copyright (c) "+strconv.Itoa(time.Now().Year())+" Huawei Technologies Co., Ltd.")
+	assert.Contains(t, result, "Copyright (c) "+util.CopyrightOriginYear+" Huawei Technologies Co., Ltd.")
 	assert.Contains(t, result, util.GetMessageWithOneParam(util.MSG_UPDATE_USAGE_TIPS, util.CliFullName))
 	assert.Contains(t, result, util.CliShortName+" update [--"+config.CliProfile+"=profileName --"+config.CliSkipSecureVerify+"=false]")
 	assert.Contains(t, result, util.ParamPrefix+config.CliSkipSecureVerify)
@@ -47,9 +46,9 @@ func TestTemplateOperationHelp(t *testing.T) {
 
 func TestLogOperationHelp(t *testing.T) {
 	LogOperationHelp(write)
-	copyright := "\n" + util.CliFullName + " (v" + util.CliVersion + ") - Copyright (c) " + strconv.Itoa(time.Now().Year()) + " Huawei Technologies Co., Ltd."
-	expect := "\n\nDescription:\n  " + util.GetMessage(util.MSG_LOG_HELP_TIPS) +
-		"\n\nUsage:\n  " + util.CliShortName + " log <operation>\n\nAvailable Operations:\n"
+	copyright := "\n" + util.CliFullName + " (" + util.CliVersion + ") - Copyright (c) " + util.CopyrightOriginYear + " Huawei Technologies Co., Ltd."
+	expect := "\n\n" + util.GetMessage(util.MSG_DESCRIPTION_TIPS) + "\n  " + util.GetMessage(util.MSG_LOG_HELP_TIPS) +
+		"\n\n" + util.GetMessage(util.MSG_USAGE_TIPS) + "\n  " + util.CliShortName + " log <operation>\n\n" + util.GetMessage(util.MSG_AVAILABLE_OPERATIONS_TIPS) + "\n"
 	if util.IsWindows() {
 		assert.Contains(t, write.String(), copyright)
 		assert.Contains(t, write.String(), expect)
@@ -63,7 +62,7 @@ func TestLogOperationHelp(t *testing.T) {
 func TestLogDetailOperationHelp(t *testing.T) {
 	LogDetailOperationHelp(config.SetOperation, write)
 	expect := `
-Params:
+` + util.GetMessage(util.MSG_PARAMS_TIPS) + `
   --level
     optional    string    ` + util.GetMessageWithOneParam(util.MSG_LOG_LEVEL_USAGE_TIPS, util.BracketJoined(config.GetLevelList())) + `
   --max-file-size
@@ -74,13 +73,13 @@ Params:
   --retention-period
     optional    int       ` + util.GetMessage(util.MSG_LOG_RETENTION_PERIOD_USAGE_TIPS) + `
 `
-	assert.Contains(t, write.String(), "Description:\n  "+util.GetMessage(util.MSG_LOG_SET_USAGE_TIPS))
-	assert.Contains(t, write.String(), fmt.Sprintf("Usage:\n  %s log set --level=info --param1=value1 ...", util.CliShortName))
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_LOG_SET_USAGE_TIPS))
+	assert.Contains(t, write.String(), fmt.Sprintf("%s\n  %s log set --level=info --param1=value1 ...", util.GetMessage(util.MSG_USAGE_TIPS), util.CliShortName))
 	assert.Contains(t, write.String(), expect)
 	write.Reset()
 
 	LogDetailOperationHelp(config.ShowOperation, write)
-	assert.Contains(t, write.String(), "Description:\n  "+util.GetMessage(util.MSG_LOG_SHOW_USAGE_TIPS))
-	assert.Contains(t, write.String(), fmt.Sprintf("Usage:\n  %s log show", util.CliShortName))
+	assert.Contains(t, write.String(), util.GetMessage(util.MSG_DESCRIPTION_TIPS)+"\n  "+util.GetMessage(util.MSG_LOG_SHOW_USAGE_TIPS))
+	assert.Contains(t, write.String(), fmt.Sprintf("%s\n  %s log show", util.GetMessage(util.MSG_USAGE_TIPS), util.CliShortName))
 	write.Reset()
 }
